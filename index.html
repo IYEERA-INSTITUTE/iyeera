@@ -346,6 +346,26 @@ html[data-anim="off"] *,html[data-anim="off"] *::before,html[data-anim="off"] *:
 .thcol{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
 .thpic{position:relative}.thpic .x{position:absolute;top:6px;right:6px;border:0;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;width:26px;height:26px;cursor:pointer}
 
+/* ===== compact role picker on login ===== */
+.ltsel{position:relative;align-self:flex-start;z-index:30}
+.ltcur{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid var(--line);border-radius:14px;background:var(--brand-soft);color:var(--ink);font:600 calc(15px*var(--k,1)) var(--f-display);cursor:pointer;box-shadow:var(--shadow)}
+.ltcur svg{transition:transform .25s var(--spring,ease)}.ltsel.open .ltcur svg{transform:rotate(180deg)}
+.ltpop{position:absolute;top:calc(100% + 8px);left:0;min-width:100%;display:flex;flex-direction:column;gap:2px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(60,40,10,.18);opacity:0;visibility:hidden;transform:translateY(-8px) scale(.94);transform-origin:top left;transition:opacity .2s ease,transform .3s var(--spring,ease),visibility 0s .3s}
+.ltsel.open .ltpop{opacity:1;visibility:visible;transform:none;transition:opacity .2s ease,transform .3s var(--spring,ease),visibility 0s}
+.ltpop button{border:0;background:none;text-align:left;padding:9px 14px;border-radius:11px;font:500 calc(15px*var(--k,1)) var(--f-body);color:var(--ink);cursor:pointer;opacity:0;transform:translateY(-6px);transition:opacity .22s ease,transform .28s var(--spring,ease),background .15s}
+.ltsel.open .ltpop button{opacity:1;transform:none;transition-delay:calc(var(--i)*45ms)}
+.ltpop button:hover,.ltpop button:focus-visible{background:var(--brand-wash);outline:0}
+@media(prefers-reduced-motion:reduce){.ltpop,.ltpop button,.ltcur svg{transition:none!important}}
+
+/* ===== refresh button, audit log, words editor ===== */
+.rfbtn{width:44px;height:44px;flex:none;display:inline-grid;place-items:center;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--ink);cursor:pointer}
+.rfbtn.spin svg{animation:rfspin .8s linear infinite}@keyframes rfspin{to{transform:rotate(360deg)}}
+.aud details{border-top:1px solid var(--line2);padding:9px 0}.aud h3{margin:0 0 4px}
+.aud summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;list-style:none}.aud summary::-webkit-details-marker{display:none}
+.aud summary::before{content:"\25B8";color:var(--muted)}.aud details[open] summary::before{content:"\25BE"}
+.aud ul{margin:8px 0 2px 20px;padding:0;display:grid;gap:5px}.aud-r{margin-left:auto}
+.txg>summary{cursor:pointer;list-style:none}.txg>summary::-webkit-details-marker{display:none}.txg>summary h3{margin:0}.txg .f{margin-top:12px}
+
 /* ===== app feel on phones and tablets ===== */
 html{-webkit-tap-highlight-color:transparent}
 button,a,[data-act],.chip,select,summary{touch-action:manipulation}
@@ -722,16 +742,16 @@ const NAV={
  parent:[['home','Home','home'],['learning',"Today's learning",'book'],['marks','Marks','marks'],['tests','Tests','test'],['attendance','Attendance','clock'],['classes','Online classes','video'],['feedback','Feedback','chat'],['notices','Announcements','bell'],['locate','About us','users']],
  teacher:[['home','Home','home'],['attendance','Attendance','clock'],['plans','Lesson plans','plan'],['material','Study material','book'],['tests','Tests','test'],['marks','Marks','marks'],['classes','Online classes','video'],['students','Students','users'],['notices','Announcements','bell'],['locate','About us','users']],
  admin:[['dashboard','Dashboard','dash'],['students','Students and parents','users'],['teachers','Teachers','users'],['pause','Switch on or off','shield'],['backups','Backups','db'],['attendance','Attendance','clock'],['tests','Tests and marks','marks'],['classes','Classes','video'],['feedback','Feedback','chat'],['notices','Announcements','bell'],['locate','About us','users']],
- developer:[['modules','Modules','settings'],['site','Institute details','settings'],['logins','Logins and IDs','shield'],['pause','Switch on or off','shield'],['admins','Admin accounts','users'],['dashboard','Monitor','dash'],['students','Students and parents','users'],['teachers','Teachers','users'],['attendance','Attendance','clock'],['tests','Tests and marks','marks'],['classes','Classes','video'],['feedback','Feedback','chat'],['notices','Announcements','bell'],['backups','Backups','db'],['look','Phone settings','settings'],['access','Access rules','shield'],['audit','Audit log','list'],['data','Data and backup','db'],['locate','About us','users']]};
+ developer:[['modules','Modules','settings'],['site','Institute details','settings'],['logins','Logins and IDs','shield'],['pause','Switch on or off','shield'],['admins','Admin accounts','users'],['dashboard','Monitor','dash'],['students','Students and parents','users'],['teachers','Teachers','users'],['attendance','Attendance','clock'],['tests','Tests and marks','marks'],['classes','Classes','video'],['feedback','Feedback','chat'],['notices','Announcements','bell'],['backups','Backups','db'],['look','Phone settings','settings'],['words','Words and text','settings'],['access','Access rules','shield'],['audit','Audit log','list'],['data','Data and backup','db'],['locate','About us','users']]};
 const GATE={classes:'online',tests:'tests',marks:'tests',feedback:'feedback'};
-const navFor=r=>NAV[r].filter(n=>r==='developer'||!GATE[n[0]]||modOn(GATE[n[0]]));
+const navFor=r=>NAV[r].filter(n=>r==='developer'||!GATE[n[0]]||modOn(GATE[n[0]])).map(n=>[n[0],T(n[1]),n[2]]);
 const ROLE_LABEL={student:'Student',parent:'Parent',teacher:'Teacher',admin:'Admin',developer:'Developer'};
 
 /* ================= session + login ================= */
 const UI={role:null,user:null,view:null,pair:null,modal:null,sheet:false,calOff:0,att:null,markDraft:{},flt:{},lt:'student',err:'',confirm:null,q:'',fbTab:'student',rate:0};
 const tries={};
-function setSession(){try{sessionStorage.setItem('iyeera.sess',JSON.stringify({id:UI.user&&UI.user.id,role:UI.role}))}catch(e){}}
-function restore(){try{const s=JSON.parse(sessionStorage.getItem('iyeera.sess')||'null');if(s&&s.id)enter(s.id,s.role,true)}catch(e){}}
+function setSession(){try{localStorage.setItem('iyeera.sess',JSON.stringify({id:UI.user&&UI.user.id,role:UI.role,exp:Date.now()+30*864e5}));localStorage.setItem('iyeera.lt',UI.role==='developer'?'admin':UI.role)}catch(e){}}
+function restore(){try{const s=JSON.parse(localStorage.getItem('iyeera.sess')||'null');if(s&&s.id&&(!s.exp||s.exp>Date.now()))enter(s.id,s.role,true);else localStorage.removeItem('iyeera.sess')}catch(e){}}
 function findAcct(id){if(id.startsWith('IYS-'))return stu(id);if(id.startsWith('IYT-'))return teach(id);if(id.startsWith('IYA-'))return DB.admins.find(a=>a.id===id);if(id.startsWith('IYD-'))return DB.devs.find(a=>a.id===id);return null}
 function enter(id,role,quiet){const u=findAcct(id);if(!u)return;if(role==='parent'&&!modOn('parentview'))return;UI.user=u;UI.role=role;if(!quiet)UI.fx='view';UI.view=navFor(role)[0][0];UI.pair=null;UI.modal=null;UI.sheet=false;setSession();
  const must=false;if(must&&!quiet)UI.modal={type:'mustchange'};else if(must)UI.modal={type:'mustchange'}}
@@ -744,26 +764,33 @@ async function doLogin(idRaw,pw,lt){const id=idRaw.trim().toUpperCase();const k=
  const want=u?(role==='student'?u.pwS:role==='parent'?u.pwP:u.pw):null;
  if(!u||want!==await hpw(id,pw)){const t=tries[id]||{n:0};t.n++;if(t.n>=5){t.until=Date.now()+15*60000;t.n=0}tries[id]=t;return 'The ID or password is not correct.'}
  delete tries[id];if(u.sus)return 'This account has been switched off. Please contact the institute.';if(role==='parent'&&!modOn('parentview'))return 'The parent portal is switched off right now.';enter(id,role);return ''}
-function logout(){UI.fx='view';UI.user=null;UI.role=null;UI.modal=null;UI.err='';try{sessionStorage.removeItem('iyeera.sess')}catch(e){}render()}
+function logout(){UI.fx='view';UI.user=null;UI.role=null;UI.modal=null;UI.err='';try{sessionStorage.removeItem('iyeera.sess');localStorage.removeItem('iyeera.sess')}catch(e){}render()}
 
 /* ================= shell ================= */
 const LT={student:{l:'Student',id:'Your ID',ph:'IYS-26-0001',pw:'Password'},parent:{l:'Parent',id:"Your child's student ID",ph:'IYS-26-0001',pw:'Parent password'},teacher:{l:'Teacher',id:'Teacher ID',ph:'IYT-0007',pw:'Password'},admin:{l:'Admin',id:'Admin ID',ph:'IYA-01',pw:'Password'}};
+const LG_H='Every class, mark and attendance in one place.',LG_LI=['Students follow their study plan and tests',"Parents see attendance, today's lessons and results",'Teachers manage only their own classes'],LG_NOTE='Choose your role above and use the ID the institute gave you. Developers log in from the Admin tab. Forgot your password? Ask the institute office to reset it.';
+function ltPicker(){let sv=null;try{sv=localStorage.getItem('iyeera.lt')}catch(e){}
+ if(!(sv&&LT[sv]))return `<div class="seg" role="group" aria-label="Log in as" style="align-self:flex-start">${Object.entries(LT).map(([k,c])=>`<button type="button" style="padding:8px 11px" data-act="lt" data-v="${k}" aria-pressed="${UI.lt===k}">${c.l}</button>`).join('')}</div>`;
+ if(!UI.ltInit){UI.lt=sv;UI.ltInit=1}
+ return `<div class="ltsel" id="ltsel"><button type="button" class="ltcur" data-ltm aria-haspopup="listbox" aria-expanded="false" aria-label="Log in as ${LT[UI.lt].l}. Tap to change role">${LT[UI.lt].l}<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="ltpop" role="listbox">${Object.entries(LT).filter(([k])=>k!==UI.lt).map(([k,c],i)=>`<button type="button" role="option" style="--i:${i}" data-act="lt" data-v="${k}">${c.l}</button>`).join('')}</div></div>`}
+document.addEventListener('click',e=>{const w=document.getElementById('ltsel');if(!w)return;const b=e.target.closest&&e.target.closest('[data-ltm]');if(b){const o=w.classList.toggle('open');b.setAttribute('aria-expanded',o)}else w.classList.remove('open')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const w=document.getElementById('ltsel');if(w)w.classList.remove('open')}});
 function loginHtml(){
  return `<div class="login"><div class="lcard"><form class="lform" id="lf" autocomplete="off"><img class="logo" src="${LOGO}" alt="Iyeera Global Training Institute">
- <h1>Log in</h1><div class="seg" role="group" aria-label="Log in as" style="align-self:flex-start">${Object.entries(LT).map(([k,c])=>`<button type="button" style="padding:8px 11px" data-act="lt" data-v="${k}" aria-pressed="${UI.lt===k}">${c.l}</button>`).join('')}</div>
+ <h1>${T('Log in')}</h1>${ltPicker()}
  <label class="f">${LT[UI.lt].id}<input type="text" id="lid" class="mono" autocapitalize="characters" autocorrect="off" style="text-transform:uppercase" spellcheck="false" placeholder="${LT[UI.lt].ph}" required></label>
  <label class="f">${LT[UI.lt].pw}<input type="password" id="lpw" autocomplete="current-password" required></label>
  <div class="err" id="lerr" role="alert">${esc(UI.err)}</div>
- <button class="btn" type="submit">Log in</button>
- <p class="sm sub">Choose your role above and use the ID the institute gave you. Developers log in from the Admin tab. Forgot your password? Ask the institute office to reset it.</p>
- </form><div class="lside">${STAR}<h2>Every class, mark and attendance in one place.</h2><ul><li>Students follow their study plan and tests</li><li>Parents see attendance, today's lessons and results</li><li>Teachers manage only their own classes</li></ul></div></div></div>`}
+ <button class="btn" type="submit">${T('Log in','Log in|btn')}</button>
+ <p class="sm sub">${T(LG_NOTE)}</p>
+ </form><div class="lside">${STAR}<h2>${T(LG_H)}</h2><ul>${LG_LI.map(x=>`<li>${T(x)}</li>`).join('')}</ul></div></div></div>`}
 function tabSplit(nav){const about=nav.find(n=>n[0]==='locate')||null;const others=nav.filter(n=>n!==about);const max=about?4:5;if(others.length<=max)return{items:others,rest:[],about};const n=max-1;return{items:others.slice(0,n),rest:others.slice(n),about}}
 function appHtml(){
  const nav=navFor(UI.role);const {items,rest,about}=tabSplit(nav);
  const sideBtn=([k,l,i])=>`<button data-act="go" data-v="${k}"${k==='locate'?' class="live"':''} ${UI.view===k?'aria-current="page"':''}>${ic(i)}<span>${l}</span>${k==='locate'?'<i class="lvdot" aria-hidden="true"></i>':''}</button>`;
  const tabBtn=([k,l,i])=>`<button data-act="go" data-v="${k}" ${UI.view===k?'aria-current="page"':''}>${ic(i)}<span>${l.replace('Study plan','Plan').replace('Study material','Material').replace('Lesson plans','Plans').replace('Students and parents','Students').replace('Online classes','Classes').replace("Today's learning",'Learning').replace('Announcements','Notices')}</span></button>`;
  const moreOn=rest.some(r=>r[0]===UI.view);const aboutBtn=about?tabBtn(about).replace('<button ','<button class="live" ').replace('</button>','<i class="lvdot" aria-hidden="true"></i></button>'):'';
- return `<header class="bar"><img class="logo" src="${LOGO}" alt="Iyeera Global Training Institute"><div class="who acct" id="acct"><button class="idbtn" data-act="acct" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu"><span>${esc(UI.user.id)}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="acctmenu" role="menu"><div class="amh"><b>${esc(UI.user.name)}</b><span class="sm sub">${ROLE_LABEL[UI.role]}</span></div><button role="menuitem" data-act="chpw">${ic('shield')}<span>Change password</span></button><button role="menuitem" data-act="pinset">${ic('shield')}<span>${hasPin()?'Change app PIN':'Set app PIN'}</span></button>${canInstall()?'<button role="menuitem" data-act="install">${ic(\'more\')}<span>Install app</span></button>':''}<button role="menuitem" class="danger" data-act="asklogout">${ic('out')}<span>Log out</span></button></div></div></header>
+ return `<header class="bar"><img class="logo" src="${LOGO}" alt="Iyeera Global Training Institute"><div class="who acct" id="acct"><button type="button" class="rfbtn" data-rf aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><button class="idbtn" data-act="acct" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu"><span>${esc(UI.user.id)}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="acctmenu" role="menu"><div class="amh"><b>${esc(UI.user.name)}</b><span class="sm sub">${ROLE_LABEL[UI.role]}</span></div><button role="menuitem" data-act="chpw">${ic('shield')}<span>Change password</span></button><button role="menuitem" data-act="pinset">${ic('shield')}<span>${hasPin()?'Change app PIN':'Set app PIN'}</span></button>${canInstall()?'<button role="menuitem" data-act="install">${ic(\'more\')}<span>Install app</span></button>':''}<button role="menuitem" class="danger" data-act="asklogout">${ic('out')}<span>Log out</span></button></div></div></header>
  <div class="shell"><nav class="side" aria-label="Main">${nav.map(sideBtn).join('')}</nav><main class="content" id="view" tabindex="-1">${viewHtml()}</main></div>
  <nav class="tabs" aria-label="Main">${items.map(tabBtn).join('')}${rest.length?`<button data-act="more" ${moreOn?'aria-current="page"':''}>${ic('more')}<span>More</span></button>`:''}${aboutBtn}</nav>`}
 function viewHtml(){try{if(UI.role==='teacher'&&UI.view!=='home'&&UI.view!=='notices'&&!UI.user.classes.length)return '<div class="empty">No classes have been assigned to you yet. Ask the institute office to assign your classes.</div>';const f=V[UI.role][UI.view];return f?f():'<div class="empty">This page is not available.</div>'}catch(e){console.error(e);return `<div class="empty">Something went wrong showing this page.</div>`}}
@@ -777,7 +804,8 @@ function playFx(kind){if(CALM)return;fxTargets().forEach((el,i)=>{el.style.setPr
 function render(){const a=$('#app');const fx=UI.fx||'';UI.fx='';a.dataset.fx=fx;document.body.dataset.role=UI.role||'';a.innerHTML=UI.user?appHtml():loginHtml();renderModal();if(UI.sheet)renderSheet();if(fx)playFx(fx);try{if(UI.user&&UI.view==='locate')abxInit()}catch(e){console.error(e)}}
 function renderSheet(){const nav=tabSplit(navFor(UI.role)).rest;{const m=$('#modal');m.dataset.fresh=m.firstElementChild?'':'1'}$('#modal').innerHTML=`<div class="scrim" data-act="closesheet" style="align-items:flex-end"><div class="modal" style="border-radius:20px 20px 0 0;width:100%;max-width:640px;margin-bottom:0;padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))"><h3>More</h3><div class="stack" style="display:grid;gap:6px">${nav.map(([k,l,i])=>`<button class="btn line" style="justify-content:flex-start" data-act="go" data-v="${k}">${ic(i)} ${l}</button>`).join('')}</div></div></div>`}
 function setView(v){UI.fx='view';UI.view=v;UI.sheet=false;UI.calOff=0;UI.rate=0;UI.fbTab='student';window.scrollTo(0,0)}
-const head=(t,s)=>`<div class="ph"><h1>${t}</h1>${s?`<p class="sub">${s}</p>`:''}</div>`;
+function T(d,k){const o=INST&&INST.txt&&INST.txt[k||d];return o?o:d}
+const head=(t,s)=>{const d=T(s||'','d|'+t);return `<div class="ph"><h1>${T(t)}</h1>${d?`<p class="sub">${d}</p>`:''}</div>`};
 const empty=t=>`<div class="empty">${t}</div>`;
 const myStu=()=>UI.role==='parent'||UI.role==='student'?UI.user:null;
 const greet=()=>{const h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening'};
@@ -1010,6 +1038,33 @@ V.admin.logins=()=>{const k=UI.flt.lg||'S';
  <section class="card"><div class="tw"><table><thead><tr><th>ID</th><th>${k==='T'?'Teacher':k==='P'?'Parent':'Student'}</th><th>${k==='T'?'Subject':'Class'}</th><th>${k==='T'?'Classes':k==='P'?'Phone':'–'}</th><th>Password</th><th></th></tr></thead><tbody id="lgb">${loginRows()}</tbody></table></div><p class="xs sub">A parent logs in with the student's ID and the Parent option. Changing an ID creates new passwords, because each password is tied to its ID. New and reset passwords must be changed at first login.</p></section>`};
 const pwF=(id,l)=>`<label class="f full">${l}<span style="display:flex;gap:8px"><input type="text" id="${id}" class="mono" style="flex:1;min-width:0" placeholder="Leave empty to keep the current one" autocomplete="off"><button type="button" class="btn ghost" data-act="genpw" data-v="${id}">Generate</button></span></label>`;
 
+const TX_PAGES=[["Study plan", "Set by your teachers. Tick a topic when you have revised it."], ["Study material", ""], ["Tests", ""], ["My marks", "Your own progress by subject. Class ranks are not shown."], ["Attendance", ""], ["Online classes", ""], ["Announcements", "Shared by the institute office."], ["Feedback", "Each message shows the student, class and linked parent."], ["Backups", "Every deleted student or teacher is kept here as a backup. Download it, or restore the account whenever it is needed."], ["Attendance and class log", ""], ["Lesson plans", "Students see this as their study plan."], ["Enter marks", ""], ["Students", ""], ["Dashboard", ""], ["Logins and passwords", "Create, edit and reset IDs and passwords. Passwords are stored scrambled, so they cannot be shown. Reset makes a new one."], ["Students and parents", "Select a row for the full profile, backup and delete options."], ["Teachers", "Assignments decide which classes each teacher can open. Only the admin can back up or delete a teacher."], ["Tests and marks", ""], ["Classes", "What is running today and which online classes are scheduled."], ["Modules", "Switch a feature on or off for everyone. It takes effect the next time a page opens."], ["Access rules", "What each role can see and change. These rules are built into the app."], ["Audit log", "Who changed what and when."], ["Data and backup", ""], ["Admin accounts", ""], ["Switch accounts on or off", "A switched-off person cannot log in until you switch them on again. Switching off a student also stops the parent login."], ["Institute details", "These appear in About us for everyone. Changes reach all phones within a minute."], ["About us", "Iyeera Global Training Institute"]];
+function txPub(){if(!UI.user||UI.role!=='developer')return;clearTimeout(window._xp);window._xp=setTimeout(()=>{DB.inst=Object.assign({},DB.inst||{},{txt:JSON.parse(JSON.stringify(INST.txt||{}))});save()},500)}
+const txRow=(k,l,d,ph)=>{const cur=(INST.txt&&INST.txt[k])||d;return `<label class="f txr" data-q="${esc((l+' '+d+' '+cur).toLowerCase())}">${esc(l)}<span class="row nw" style="gap:6px"><input type="text" class="grow" data-tx="${esc(k)}" data-def="${esc(d)}" value="${esc(cur)}" placeholder="${esc(ph||d)}"><button type="button" class="btn ghost sm" data-txr="${esc(k)}">Reset</button></span></label>`};
+V.developer.words=()=>{const menu=[...new Set([...Object.values(NAV).flat().map(n=>n[1]),...TX_PAGES.map(p=>p[0])])].sort((a,b)=>a.localeCompare(b));
+ const login=[['Log in','Login title','Log in'],['Log in|btn','Login button','Log in'],[LG_H,'Login headline',LG_H],...LG_LI.map((x,i)=>[x,'Login point '+(i+1),x]),[LG_NOTE,'Help note under the login button',LG_NOTE]];
+ return head('Words and text','Change the words shown in the app. Leave a box as it is to keep the original. Changes reach all phones within a minute.')+
+ `<label class="f">Search<input type="search" id="txq" placeholder="Find a word or page"></label>
+<details class="card txg" open><summary><h3>Login screen</h3></summary>${login.map(([k,l,d])=>txRow(k,l,d)).join('')}</details>
+<details class="card txg"><summary><h3>Menu and page names</h3></summary>${menu.map(n=>txRow(n,n,n)).join('')}</details>
+<details class="card txg"><summary><h3>Page descriptions</h3></summary><p class="xs sub">The short line under each page title. Pages with no line can get one.</p>${TX_PAGES.map(([t,d])=>txRow('d|'+t,t,d,'Add a short description')).join('')}</details>
+<div><button class="btn line" type="button" data-txall>Reset all words to default</button></div>`};
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!UI.user||UI.role!=='developer')return;
+ if(t.id==='txq'){const q=t.value.toLowerCase();document.querySelectorAll('.txr').forEach(r=>{r.style.display=!q||r.dataset.q.includes(q)?'':'none'});if(q)document.querySelectorAll('.txg').forEach(d=>d.open=true);return}
+ if(t.dataset.tx===undefined)return;const v=t.value.replace(/[<>"]/g,''),k=t.dataset.tx,x=INST.txt=INST.txt||{};if(!v.trim()||v===t.dataset.def)delete x[k];else x[k]=v;txPub()});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-txr],[data-txall],[data-rf]');if(!t)return;
+ if(t.dataset.rf!==undefined){refreshApp(t);return}
+ if(!UI.user||UI.role!=='developer')return;
+ if(t.dataset.txall!==undefined){INST.txt={};txPub();render();return}
+ const k=t.dataset.txr;if(INST.txt)delete INST.txt[k];document.querySelectorAll('[data-tx]').forEach(i=>{if(i.dataset.tx===k)i.value=i.dataset.def});txPub()});
+let BOOTVER=null;const _vurl=()=>location.href.split('#')[0];
+try{fetch(_vurl(),{method:'HEAD',cache:'no-store'}).then(r=>{BOOTVER=r.headers.get('etag')||r.headers.get('last-modified')}).catch(()=>{})}catch(e){}
+async function refreshApp(b){if(b.classList.contains('spin'))return;b.classList.add('spin');
+ try{try{const r=await fetch(_vurl(),{method:'HEAD',cache:'no-store'}),v=r.headers.get('etag')||r.headers.get('last-modified');if(v&&BOOTVER&&v!==BOOTVER){toast('New version found. Updating…');setTimeout(()=>location.reload(),700);return}}catch(e){}
+  LAST_MAT='';if(UI.role!=='developer'){LAST_DIR='';await Promise.race([dirPull(),new Promise(r=>setTimeout(r,6000))])}
+  await Promise.race([cloudSync(),new Promise(r=>setTimeout(r,6000))]);
+  const ae=document.activeElement;if(!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){UI.fx='soft';render()}toast('Up to date')}
+ finally{b.classList.remove('spin')}}
 const FONTS=['Outfit','Figtree','Poppins','Inter','Nunito','Lato','Roboto','Montserrat','DM Sans','Merriweather','Playfair Display','Baloo 2','System'];
 function fontStack(n){return n==='System'?"system-ui,-apple-system,'Segoe UI',sans-serif":"'"+n+"',"+(/Merriweather|Playfair/.test(n)?'Georgia,serif':'system-ui,sans-serif')}
 function loadFont(n){if(!n||/^(System|Outfit|Figtree)$/.test(n))return;const id='gf-'+n.replace(/\W/g,'');if(document.getElementById(id))return;const l=document.createElement('link');l.id=id;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+encodeURIComponent(n).replace(/%20/g,'+')+':wght@400;500;600;700&display=swap';document.head.appendChild(l)}
@@ -1068,7 +1123,14 @@ V.admin.notices=()=>head('Announcements')+`<div class="grid"><form class="card" 
 V.developer.modules=()=>{const M=[['online','Online classes','Scheduling, join links and recordings'],['tests','Tests and marks','Test creation, marks entry and results'],['feedback','Feedback','Student and parent feedback inboxes'],['parentview','Parent portal','Read-only child progress for parents']];
  return head('Modules','Switch a feature on or off for everyone. It takes effect the next time a page opens.')+`<section class="card">${M.map(m=>`<div class="item"><div class="grow"><div class="t">${m[1]}</div><div class="d">${m[2]}</div></div><label class="sw"><input type="checkbox" data-mod="${m[0]}" ${modOn(m[0])?'checked':''} aria-label="${m[1]}"><i></i></label></div>`).join('')}</section>`};
 V.developer.access=()=>head('Access rules','What each role can see and change. These rules are built into the app.')+`<section class="card"><div class="tw"><table><thead><tr><th>Role</th><th>Scope</th><th>Can change</th></tr></thead><tbody>${[['Student','Own record only','Feedback, own revision ticks'],['Parent','Linked child only, read-only','Feedback'],['Teacher','Only assigned classes and subject','Attendance, class log, plans, material, tests, marks, online classes'],['Admin','Whole institute','Accounts, assignments, corrections, announcements, feedback status and replies'],['Developer','Whole system','Modules, admin accounts, backup and restore, reset']].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div></section>`;
-V.developer.audit=()=>head('Audit log','Who changed what and when.')+`<section class="card"><div class="tw"><table><thead><tr><th>When</th><th>Who</th><th>Action</th></tr></thead><tbody>${DB.audit.slice(0,150).map(a=>`<tr><td class="sm">${when(a.ts)}</td><td class="mono">${esc(a.who)}</td><td>${esc(a.text)}</td></tr>`).join('')}</tbody></table></div></section>`;
+const AUD_R=['Developer','Admin','Teacher','Student','Other'];
+function auditRole(id){id=String(id);return id.startsWith('IYD-')?'Developer':id.startsWith('IYA-')?'Admin':id.startsWith('IYT-')?'Teacher':id.startsWith('IYS-')?'Student':'Other'}
+V.developer.audit=()=>{const f=UI.flt.aud||'All',by={};DB.audit.forEach(a=>{const r=auditRole(a.who);((by[r]=by[r]||{})[a.who]=by[r][a.who]||[]).push(a)});
+ const nm=id=>{try{const u=findAcct(id);return u&&u.name?u.name:id}catch(e){return id}};
+ const total=DB.audit.length,people=Object.values(by).reduce((n,o)=>n+Object.keys(o).length,0);
+ const secs=AUD_R.filter(r=>by[r]&&(f==='All'||f===r)).map(r=>{const ppl=Object.entries(by[r]).sort((x,y)=>y[1][0].ts-x[1][0].ts);return `<section class="card aud"><h3>${r}${ppl.length>1?'s':''} <span class="sm sub">${ppl.length}</span></h3>${ppl.map(([id,L])=>`<details><summary><b>${esc(nm(id))}</b><span class="mono sub sm">${esc(id)}</span><span class="sm sub aud-r">${L.length} action${L.length>1?'s':''} · last ${when(L[0].ts)}</span></summary><ul>${L.slice(0,15).map(a=>`<li><span class="sm sub">${when(a.ts)}</span> ${esc(a.text)}</li>`).join('')}${L.length>15?`<li class="sm sub">+ ${L.length-15} older</li>`:''}</ul></details>`).join('')}</section>`}).join('');
+ return head('Audit log','Tap a name to see what that person did.')+`<div class="seg" role="group" aria-label="Filter by role" style="align-self:flex-start">${['All',...AUD_R.filter(r=>by[r])].map(v=>`<button type="button" data-aud="${v}" aria-pressed="${f===v}">${v}</button>`).join('')}</div><p class="xs sub">${people} people, ${total} recorded actions</p>${secs||'<div class="empty">Nothing recorded yet.</div>'}`};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-aud]');if(!b||!UI.user)return;UI.flt.aud=b.dataset.aud;UI.fx='soft';render()});
 V.developer.data=()=>{let size=0;try{size=Math.round((localStorage.getItem(KEY)||'').length/1024)}catch(e){}
  return head('Data and backup')+`<div class="tiles"><div class="tile"><b>${DB.students.length}</b><span>Students</span></div><div class="tile"><b>${DB.teachers.length}</b><span>Teachers</span></div><div class="tile"><b>${DB.attendance.length}</b><span>Attendance records</span></div><div class="tile"><b>${size} KB</b><span>Stored in this browser</span></div></div>
  <div class="note">This build keeps all data in the browser it runs in. Records are not shared between devices until the app is connected to a server database.</div>
@@ -1377,7 +1439,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const id=e.targe
   audit(UI.user.id,`Saved attendance for ${c} ${s} on ${k.date}`);save();const ab=Object.values(marks).filter(x=>x==='A').length;toast(`Saved. ${ab} absent. Parents can see it now.`);render();return}
  if(id==='chf'){const v=$('#chf input').value.trim();if(v){DB.plans[curPair()].ch=v;save();toast('Chapter renamed');render()}return}
  if(id==='addt'){DB.plans[curPair()].topics.push({t:$('#nt').value.trim(),date:$('#nd').value||TODAY,status:'Planned'});save();toast('Topic added. Students see it now.');render();return}
- if(id==='instf'){const o={};INSTF.forEach(([k])=>o[k]=e.target.elements[k].value.trim());DB.inst=Object.assign({},DB.inst&&DB.inst.look?{look:DB.inst.look}:{},o);Object.assign(INST,o);audit(UI.user.id,'Changed institute details');save();toast('Saved');render();return}
+ if(id==='instf'){const o={};INSTF.forEach(([k])=>o[k]=e.target.elements[k].value.trim());DB.inst=Object.assign({},DB.inst&&DB.inst.look?{look:DB.inst.look}:{},DB.inst&&DB.inst.txt?{txt:DB.inst.txt}:{},o);Object.assign(INST,o);audit(UI.user.id,'Changed institute details');save();toast('Saved');render();return}
   if(id==='dkf'){try{localStorage.setItem('iyeera.dkey',e.target.elements.dk.value.trim())}catch(x){}toast('Key saved');pushDir();return}
   if(id==='matf'){const fe=$('#mf'),file=fe&&fe.files[0],l=$('#ml').value.trim();const {c,s}=pc();const title=$('#mt').value.trim(),type=$('#mty').value;
   if(!file&&!l.startsWith('https://')){toast(CLOUD.url?'Please choose a file first':'The link must start with https://');return}
@@ -1434,7 +1496,7 @@ const PIN_KEY=id=>'iyeera.pin.'+id;
 const hasPin=()=>{try{return !!(UI.user&&localStorage.getItem(PIN_KEY(UI.user.id)))}catch(e){return false}};
 const pinHash=pin=>hash('pin|'+UI.user.id+'|'+pin);
 async function setPin(pin){try{localStorage.setItem(PIN_KEY(UI.user.id),await pinHash(pin))}catch(e){}}
-let lockBuf='',lockTries=0,lastAct=Date.now();const IDLE_LOCK=60e3,IDLE_OUT=15*60e3;
+let lockBuf='',lockTries=0,lastAct=Date.now();const IDLE_LOCK=60e3,IDLE_OUT=30*864e5;
 function showLock(){if(!UI.user||!hasPin()||document.getElementById('lock'))return;closeAcct();lockBuf='';lockTries=0;const d=document.createElement('div');d.id='lock';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Enter PIN');
  d.innerHTML=`<div class="lkbox"><img src="${LOGO}" alt="" class="lklogo"><h2>Enter your PIN</h2><p class="sm sub">${esc(UI.user.name)}</p><div class="lkdots" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="lkerr" id="lkerr" aria-live="polite"></div><div class="lkpad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" data-k="${n}">${n}</button>`).join('')}<span></span><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="Delete">\u232b</button></div><button type="button" class="lklo" data-k="out">Log out instead</button></div>`;
  document.body.appendChild(d);document.body.classList.add('locked')}
@@ -1453,7 +1515,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#lock [data-k]')
 document.addEventListener('keydown',e=>{if(!document.getElementById('lock'))return;if(/^\d$/.test(e.key))lockKey(e.key);else if(e.key==='Backspace')lockKey('del')});
 ['pointerdown','keydown','scroll','touchstart'].forEach(ev=>addEventListener(ev,()=>{if(!document.getElementById('lock'))lastAct=Date.now()},{passive:true,capture:true}));
 function idleCheck(){if(!UI.user)return;const idle=Date.now()-lastAct;
- if(idle>=IDLE_OUT){const d=document.getElementById('lock');if(d){d.remove();document.body.classList.remove('locked')}logout();toast('You were logged out after 15 minutes of inactivity.');return}
+ if(idle>=IDLE_OUT){const d=document.getElementById('lock');if(d){d.remove();document.body.classList.remove('locked')}logout();toast('You were logged out after a long period of inactivity.');return}
  if(idle>=IDLE_LOCK&&hasPin())showLock()}
 setInterval(idleCheck,10e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)idleCheck()});
 let DEFERRED=null;
