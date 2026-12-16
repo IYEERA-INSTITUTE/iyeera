@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 </style></head><body>
 <title>IYEERA Portal</title>
 <meta name="claude:search" content="IYEERA Portal is a web app for a CBSE coaching institute teaching classes 8 to 11. Students, parents, teachers, admin and a developer each log in with an ID and see attendance, study plans, study material, tests, marks, online classes and feedback. Warm white and orange school management app that works on laptop and phone.">
@@ -534,6 +534,36 @@ body.locked{overflow:hidden}
 }
 @media (max-width:820px) and (max-height:520px){.tabs button.live .lvdot{top:50%;margin-top:-3px;left:auto;right:8px}}
 @media (prefers-reduced-motion:reduce){.lvdot::after{animation:none;opacity:0}.tabs button.live::after{display:none}}
+
+
+/* ===== phone layout fix (added): grids must be allowed to shrink ===== */
+.lcard{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:820px){.lcard{grid-template-columns:minmax(0,1fr)!important}}
+.lform,.lside{min-width:0}
+.lform>*{max-width:100%;min-width:0}
+.seg{min-width:0;max-width:100%}.seg button{flex:none}
+.cal{grid-template-columns:repeat(7,minmax(0,1fr))}
+
+/* ===== tab bar + header on phones (added) ===== */
+@media (max-width:820px){
+  .tabs button{flex:1 1 0;min-width:0;overflow:hidden;font-size:11px;padding:6px 1px}
+  .tabs button span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:inherit;letter-spacing:0}
+  .bar::before{content:"";position:absolute;inset:0 -16px -1px;background:inherit;border-bottom:1px solid var(--line);z-index:-1;pointer-events:none}
+}
+@media (max-width:440px){.tabs button{font-size:10.5px}}
+/* ===== phone performance (added) ===== */
+#bgfx .bgi{animation:none!important;will-change:opacity}
+@media (hover:none),(max-width:820px){
+  #bgfx::before{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  body.hasbg .card,body.hasbg .tile,body.hasbg .lcard{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(255,253,248,.93)!important;box-shadow:0 2px 10px rgba(60,40,10,.08)!important}
+  body.hasbg .card.hero{background:var(--brand)!important}
+  body.hasbg .bar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(251,246,238,.96)!important}
+  body.hasbg .tabs{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(255,253,248,.97)!important}
+  .scrim{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .abx-hero{box-shadow:0 6px 18px rgba(168,90,0,.18)}
+  .abx-hero .star,.abx-ring{animation:none!important}
+  .abx-ring{display:none}
+}
 </style>
 
 <div id="bgfx" hidden aria-hidden="true"></div>
@@ -697,7 +727,7 @@ function tabSplit(nav){const about=nav.find(n=>n[0]==='locate')||null;const othe
 function appHtml(){
  const nav=navFor(UI.role);const {items,rest,about}=tabSplit(nav);
  const sideBtn=([k,l,i])=>`<button data-act="go" data-v="${k}"${k==='locate'?' class="live"':''} ${UI.view===k?'aria-current="page"':''}>${ic(i)}<span>${l}</span>${k==='locate'?'<i class="lvdot" aria-hidden="true"></i>':''}</button>`;
- const tabBtn=([k,l,i])=>`<button data-act="go" data-v="${k}" ${UI.view===k?'aria-current="page"':''}>${ic(i)}<span${l.length>11?' style="font-size:10px;letter-spacing:-.2px"':''}>${l.replace('Study plan','Plan').replace('Study material','Material').replace('Lesson plans','Plans').replace('Students and parents','Students').replace('Online classes','Classes').replace("Today's learning",'Learning')}</span></button>`;
+ const tabBtn=([k,l,i])=>`<button data-act="go" data-v="${k}" ${UI.view===k?'aria-current="page"':''}>${ic(i)}<span>${l.replace('Study plan','Plan').replace('Study material','Material').replace('Lesson plans','Plans').replace('Students and parents','Students').replace('Online classes','Classes').replace("Today's learning",'Learning').replace('Announcements','Notices')}</span></button>`;
  const moreOn=rest.some(r=>r[0]===UI.view);const aboutBtn=about?tabBtn(about).replace('<button ','<button class="live" ').replace('</button>','<i class="lvdot" aria-hidden="true"></i></button>'):'';
  return `<header class="bar"><img class="logo" src="${LOGO}" alt="Iyeera Global Training Institute"><div class="who acct" id="acct"><button class="idbtn" data-act="acct" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu"><span>${esc(UI.user.id)}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="acctmenu" role="menu"><div class="amh"><b>${esc(UI.user.name)}</b><span class="sm sub">${ROLE_LABEL[UI.role]}</span></div><button role="menuitem" data-act="chpw">${ic('shield')}<span>Change password</span></button><button role="menuitem" data-act="pinset">${ic('shield')}<span>${hasPin()?'Change app PIN':'Set app PIN'}</span></button>${canInstall()?'<button role="menuitem" data-act="install">${ic(\'more\')}<span>Install app</span></button>':''}<button role="menuitem" class="danger" data-act="asklogout">${ic('out')}<span>Log out</span></button></div></div></header>
  <div class="shell"><nav class="side" aria-label="Main">${nav.map(sideBtn).join('')}</nav><main class="content" id="view" tabindex="-1">${viewHtml()}</main></div>
@@ -1308,7 +1338,7 @@ let LOOK={on:true,blur:9,veil:46,off:[]};try{Object.assign(LOOK,JSON.parse(local
 const saveLook=()=>{try{localStorage.setItem(LOOK_KEY,JSON.stringify(LOOK))}catch(e){}};
 let bgTimer=null,bgIdx=0;
 function setLookVars(){const el=$('#bgfx');el.style.setProperty('--blur',LOOK.blur+'px');el.style.setProperty('--veil',LOOK.veil/100)}
-function applyLook(){const el=$('#bgfx');clearInterval(bgTimer);const list=BG.filter((u,i)=>!LOOK.off.includes(i));
+function applyLook(){const el=$('#bgfx');clearInterval(bgTimer);let list=BG.filter((u,i)=>!LOOK.off.includes(i));if(window.matchMedia&&matchMedia('(hover:none)').matches)list=list.slice(0,1);
  if(document.body)document.body.classList.toggle('hasbg',!!(LOOK.on&&list.length));
  if(!LOOK.on||!list.length){el.innerHTML='';el.hidden=true;return}
  el.hidden=false;setLookVars();el.innerHTML=list.map((u,k)=>`<div class="bgi${k===0?' on':''}" style="background-image:url(${u})"></div>`).join('');
