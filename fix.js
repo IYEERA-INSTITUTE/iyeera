@@ -1,7 +1,9 @@
-/* Connection + student PDF fix: anonymous sign-in failure must not block Firestore; open PDFs from stored data/chunks even if SYNC.on/SY.ready is false. */
+/* Connection + student PDF fix. index.html had the wrong Firebase project (iyeera-27a99); the real project is iyeera. Anonymous sign-in failure must not block Firestore; open PDFs from stored data/chunks even if SYNC.on/SY.ready is false. */
 (function(){
 "use strict";
-var connecting=false,lastTry=0;
+var CFG={apiKey:"AIzaSyAJiwOklC2yRdy3fpQcAjhJduq5wwAJOmY",authDomain:"iyeera.firebaseapp.com",projectId:"iyeera",storageBucket:"iyeera.firebasestorage.app",messagingSenderId:"394918204787",appId:"1:394918204787:web:be5882844137c4a9dc2106"};
+try{if(typeof SYNC!=='undefined')SYNC.cfg=CFG;}catch(e){}
+var connecting=false,lastTry=0,fixCol=null;
 function load(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
 function attach(col){
 if(typeof SY==='undefined'||SY.ready||SY._fixListening)return;
@@ -9,23 +11,23 @@ SY._fixListening=true;
 col.where(firebase.firestore.FieldPath.documentId(),'<','zfile_').onSnapshot(function(snap){try{onSnap(snap);}catch(e){console.error(e);}},function(e){console.error(e);SY._fixListening=false;SY.ready=false;setTimeout(function(){ensureCol(true);},5000);});
 }
 async function ensureCol(force){
-if(typeof SY!=='undefined'&&SY.col){attach(SY.col);return SY.col;}
+if(fixCol){attach(fixCol);return fixCol;}
 if(connecting)return null;
 if(!force&&Date.now()-lastTry<3000)return null;
 connecting=true;lastTry=Date.now();
 try{
-var cfg=(typeof SYNC!=='undefined'&&SYNC.cfg)||window.IYEERA_FIREBASE;
-if(!cfg||!cfg.apiKey)throw new Error('Missing server config');
 var b='https://www.gstatic.com/firebasejs/10.12.2/';
 if(!window.firebase)await load(b+'firebase-app-compat.js');
 if(!firebase.auth)await load(b+'firebase-auth-compat.js');
 if(!firebase.firestore)await load(b+'firebase-firestore-compat.js');
-if(!firebase.apps.length)firebase.initializeApp(cfg);
-try{if(firebase.auth&&!firebase.auth().currentUser)await firebase.auth().signInAnonymously();}catch(e){console.warn('Anonymous sign-in failed; connecting directly',e&&e.code||e);}
-var col=firebase.firestore().collection('iyeera');
-SY.col=col;SY.doc=col.doc('data');
-attach(col);
-return col;
+var app=null;
+for(var i=0;i<firebase.apps.length;i++){if(firebase.apps[i].options&&firebase.apps[i].options.projectId==='iyeera')app=firebase.apps[i];}
+if(!app)app=firebase.initializeApp(CFG,'iyeera-fix');
+try{if(app.auth&&!app.auth().currentUser)await app.auth().signInAnonymously();}catch(e){console.warn('Anonymous sign-in failed; connecting directly',e&&e.code||e);}
+fixCol=app.firestore().collection('iyeera');
+if(typeof SY!=='undefined'){SY.col=fixCol;SY.doc=fixCol.doc('data');}
+attach(fixCol);
+return fixCol;
 }catch(e){console.error('Server connection failed',e);return null;}
 finally{connecting=false;}
 }
@@ -33,7 +35,7 @@ window.ensureServer=ensureCol;
 function mimeByExt(name){var n=String(name||'').toLowerCase();if(n.endsWith('.pdf'))return 'application/pdf';if(n.endsWith('.png'))return 'image/png';if(n.endsWith('.jpg')||n.endsWith('.jpeg'))return 'image/jpeg';return 'application/octet-stream';}
 function b64ToBlob(b64,mime){var bin=atob(String(b64||''));var bytes=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return new Blob([bytes],{type:mime||'application/pdf'});}
 window.mimeByExt=mimeByExt;window.b64ToBlob=b64ToBlob;
-window.fetchChunks=async function(m){var col=(typeof SY!=='undefined'&&SY.col)||await ensureCol(true);if(!col)throw new Error('Could not connect to the server. Check your internet and try again.');var parts=[],n=(m&&m.chunks)||1;for(var i=0;i<n;i++){var d=await col.doc('zfile_'+m.fid+'_'+i).get();if(!d.exists)throw new Error('File data is missing on the server');parts.push((d.data()||{}).b64||'');}return parts.join('');};
+window.fetchChunks=async function(m){var col=await ensureCol(true);if(!col)throw new Error('Could not connect to the server. Check your internet and try again.');var parts=[],n=(m&&m.chunks)||1;for(var i=0;i<n;i++){var d=await col.doc('zfile_'+m.fid+'_'+i).get();if(!d.exists)throw new Error('File data is missing on the server');parts.push((d.data()||{}).b64||'');}return parts.join('');};
 window.openFile=async function(arg){
 var m=(arg&&typeof arg==='object')?arg:((typeof DB!=='undefined'&&DB.materials)||[]).find(function(x){return String(x.id)===String(arg);});
 if(!m){toast('File not found','bad');return;}
