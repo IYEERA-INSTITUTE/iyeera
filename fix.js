@@ -220,3 +220,24 @@ else if(typeof delFileChunks==='function')delFileChunks(item.fid)}}catch(err){}}
 }catch(err){}},true);
 new MutationObserver(function(){requestAnimationFrame(apply)}).observe(document.body,{childList:true,subtree:true});
 apply();})();
+/*17 Navigation must always open: home tiles were plain divs with no data-act, student Learning had no V entry, parent had no Study material view/nav, and a stuck NAVBUSY made every go tap dead. Fix all roles, never touch login. */
+(function(){
+function install(){
+try{
+if(typeof V==='undefined'||typeof NAV==='undefined'||typeof UI==='undefined')return false;
+if(window.__navFix17)return true;window.__navFix17=true;
+if(V.student&&!V.student.learning&&typeof learningView==='function')V.student.learning=function(){return learningView(UI.user&&UI.user.cls)};
+if(V.parent&&!V.parent.material&&typeof matView==='function')V.parent.material=function(){return matView(UI.user)};
+if(NAV.parent&&!NAV.parent.some(function(x){return x[0]==='material'}))NAV.parent.splice(2,0,['material','Study material','book']);
+var alias={subjects:'material',material:'subjects',plans:'plan',plan:'plans',dashboard:'home',home:'dashboard'};
+Object.keys(NAV).forEach(function(role){if(!V[role])V[role]={};NAV[role].forEach(function(item){var v=item[0];if(!V[role][v]){var a=alias[v];if(a&&V[role][a])V[role][v]=V[role][a];else V[role][v]=function(){return (typeof head==='function'?head(item[1]):'')+'<div class="card"><p class="muted">Nothing here yet.</p></div>'}}})});
+var MAP={'attendance':'attendance','study material':'material','material':'material','average marks':'marks','marks':'marks','next test':'tests','tests':'tests','next class':'classes','classes':'classes','students':'students','teachers':'teachers','subjects':'subjects','notices':'notices','feedback':'feedback','reports':'reports','learning':'learning','study plan':'plan','locate':'locate','about':'about'};
+function tiles(){try{document.querySelectorAll('#app .tiles>.tile').forEach(function(t){var lab=t.querySelector('.tile-label');var v=MAP[lab?lab.textContent.trim().toLowerCase():''];if(v==='plan'&&UI.role==='teacher')v='plans';if(!v||!V[UI.role]||!V[UI.role][v])return;t.setAttribute('data-act','go');t.setAttribute('data-v',v);t.setAttribute('role','button');t.setAttribute('tabindex','0');t.style.cursor='pointer'})}catch(e){}}
+tiles();new MutationObserver(function(){requestAnimationFrame(tiles)}).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.classList&&e.target.classList.contains('tile')&&e.target.getAttribute('data-act')==='go'){e.preventDefault();e.target.click()}});
+document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('[data-act="go"][data-v]'):null;if(!b)return;var v=b.getAttribute('data-v');setTimeout(function(){try{if(UI.view===v)return;if(typeof GATE!=='undefined'&&GATE[v]&&typeof modOn==='function'&&!modOn(GATE[v]))return;if(/unsaved/i.test(document.body.innerText||''))return;try{NAVBUSY=false}catch(_){}var sh=document.getElementById('sheet');if(sh)sh.innerHTML='';if(typeof setView==='function')setView(v);else if(typeof render==='function'){UI.view=v;render()}}catch(_){}},900)},true);
+return true;
+}catch(e){return false}
+}
+if(!install()){var n=0,t=setInterval(function(){if(install()||++n>50)clearInterval(t)},200)}
+})();
