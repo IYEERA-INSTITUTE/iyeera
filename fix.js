@@ -179,3 +179,5 @@ return '';
 function wrap(){if(typeof window.doLogin!=='function'||window.doLogin.__v10)return;var f=async function(id,pass,role){return direct(id,pass,role);};f.__v10=true;window.doLogin=f;}
 wrap();setInterval(wrap,500);
 })();
+/* Hide the temporary data diagnostic banner. */
+(function(){setInterval(function(){var el=document.getElementById('login-debug');if(el)el.style.display='none';},500);})();
