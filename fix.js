@@ -1,14 +1,17 @@
-/* Connection + student PDF fix. index.html had the wrong Firebase project (iyeera-27a99); the real project is iyeera. Anonymous sign-in failure must not block Firestore; open PDFs from stored data/chunks even if SYNC.on/SY.ready is false. */
+/* Connection + student PDF fix v4. Login: original doLogin(id,password,role) is async and returns an error string. The v3 wrapper dropped the role argument and discarded the result while waiting, so student login failed silently. v4 passes all arguments, awaits the original, returns its result, and always fetches server data even if SY.ready was set from local/empty data. window.__loginDebug is a password-free diagnostic. */
 (function(){
 "use strict";
-var CFG={apiKey:"AIzaSyAJiwOklC2yRdy3fpQcAjhJduq5wwAJOmY",authDomain:"iyeera.firebaseapp.com",projectId:"iyeera",storageBucket:"iyeera.firebasestorage.app",messagingSenderId:"394918204787",appId:"1:394918204787:web:be5882844137c4a9dc2106"};
+var CFG={apiKey:"AIzaSyAJiwOklC2yRdy3fpQcAjhJduq5wwAJOmY",authDomain:"iyeera.firebaseapp.com",projectId:"iyeera",storageBucket:"iyeera.firebasestorage.app",messagingSenderId:"394918204787",appId:"1:394918204787:web:be5882844137c4a9dc2106",measurementId:"G-P067XW0QZQ"};
 try{if(typeof SYNC!=='undefined')SYNC.cfg=CFG;}catch(e){}
 var connecting=false,lastTry=0,fixCol=null;
 function load(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
+function students(){try{var d=(typeof DB!=='undefined'&&DB)||(typeof SY!=='undefined'&&SY.base)||null;return (d&&Array.isArray(d.students))?d.students:[];}catch(e){return[];}}
+function debug(){try{var st=students();window.__loginDebug={fixVersion:4,ready:!!(typeof SY!=='undefined'&&SY.ready),studentCount:st.length,hasStudent0001:st.some(function(s){return String((s&&(s.id||s.studentId||s.roll))||'').trim().toUpperCase()==='IYS-26-0001';})};}catch(e){}}
 function attach(col){
-if(typeof SY==='undefined'||SY.ready||SY._fixListening)return;
+if(typeof SY==='undefined'||SY._fixListening)return;
 SY._fixListening=true;
-(function(q){window._fixVersion=3;try{q.get({source:'server'}).then(function(s){if(!SY.ready)onSnap(s);}).catch(function(){});}catch(e){}return q;})(col.where(firebase.firestore.FieldPath.documentId(),'<','zfile_')).onSnapshot(function(snap){try{onSnap(snap);}catch(e){console.error(e);}},function(e){console.error(e);SY._fixListening=false;SY.ready=false;setTimeout(function(){ensureCol(true);},5000);});
+(function(q){window._fixVersion=4;try{q.get({source:'server'}).then(function(snap){try{onSnap(snap);}catch(e){console.error(e);}SY.ready=true;debug();}).catch(function(e){console.error('Server fetch failed',e);debug();});}catch(e){console.error(e);}
+try{q.onSnapshot(function(snap){try{onSnap(snap);}catch(e){console.error(e);}SY.ready=true;debug();},function(e){console.error('Server listener failed',e);debug();});}catch(e){console.error(e);}})(col.where(firebase.firestore.FieldPath.documentId(),'<','zfile_'));
 }
 async function ensureCol(force){
 if(fixCol){attach(fixCol);return fixCol;}
@@ -21,9 +24,9 @@ if(!window.firebase)await load(b+'firebase-app-compat.js');
 if(!firebase.auth)await load(b+'firebase-auth-compat.js');
 if(!firebase.firestore)await load(b+'firebase-firestore-compat.js');
 var app=null;
-for(var i=0;i<firebase.apps.length;i++){if(firebase.apps[i].options&&firebase.apps[i].options.projectId==='iyeera')app=firebase.apps[i];}
+for(var i=0;i<firebase.apps.length;i++){if(firebase.apps[i].name==='iyeera-fix')app=firebase.apps[i];}
 if(!app)app=firebase.initializeApp(CFG,'iyeera-fix');
-try{if(app.auth&&!app.auth().currentUser)await app.auth().signInAnonymously();}catch(e){console.warn('Anonymous sign-in failed; connecting directly',e&&e.code||e);}
+try{if(app.auth&&!app.auth().currentUser)await app.auth().signInAnonymously();}catch(e){console.error('Anonymous sign-in failed',e);}
 fixCol=app.firestore().collection('iyeera');
 if(typeof SY!=='undefined'){SY.col=fixCol;SY.doc=fixCol.doc('data');}
 attach(fixCol);
@@ -31,36 +34,62 @@ return fixCol;
 }catch(e){console.error('Server connection failed',e);return null;}
 finally{connecting=false;}
 }
-window.ensureServer=ensureCol;
-function mimeByExt(name){var n=String(name||'').toLowerCase();if(n.endsWith('.pdf'))return 'application/pdf';if(n.endsWith('.png'))return 'image/png';if(n.endsWith('.jpg')||n.endsWith('.jpeg'))return 'image/jpeg';return 'application/octet-stream';}
-function b64ToBlob(b64,mime){var bin=atob(String(b64||''));var bytes=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return new Blob([bytes],{type:mime||'application/pdf'});}
-window.mimeByExt=mimeByExt;window.b64ToBlob=b64ToBlob;
-window.fetchChunks=async function(m){var col=await ensureCol(true);if(!col)throw new Error('Could not connect to the server. Check your internet and try again.');var parts=[],n=(m&&m.chunks)||1;for(var i=0;i<n;i++){var d=await col.doc('zfile_'+m.fid+'_'+i).get();if(!d.exists)throw new Error('File data is missing on the server');parts.push((d.data()||{}).b64||'');}return parts.join('');};
-window.openFile=async function(arg){
-var m=(arg&&typeof arg==='object')?arg:((typeof DB!=='undefined'&&DB.materials)||[]).find(function(x){return String(x.id)===String(arg);});
-if(!m){toast('File not found','bad');return;}
+async function ensureServer(){if(typeof SY!=='undefined'&&SY.ready&&fixCol)return fixCol;return ensureCol(true);}
+function mimeByExt(name){var m=/\.(pdf|png|jpe?g|webp|gif|mp4|mp3|docx?|xlsx?|pptx?|zip)$/i.exec(name||'');if(!m)return 'application/octet-stream';var e=m[1].toLowerCase();return {pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',mp4:'video/mp4',mp3:'audio/mpeg',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',zip:'application/zip'}[e]||'application/octet-stream';}
+function b64ToBlob(b64,mime){var parts=[];var CH=32768;for(var i=0;i<b64.length;i+=CH){var slice=b64.slice(i,i+CH);var bin=atob(slice);var bytes=new Uint8Array(bin.length);for(var j=0;j<bin.length;j++)bytes[j]=bin.charCodeAt(j);parts.push(bytes);}return new Blob(parts,{type:mime});}
+async function fetchChunks(file){
+var col=await ensureServer();if(!col)return null;
+var prefix='zfile_'+file.id+'_';var snap=await col.where(firebase.firestore.FieldPath.documentId(),'>=',prefix).where(firebase.firestore.FieldPath.documentId(),'<',prefix+'\uf8ff').get({source:'server'});
+var rows=[];snap.forEach(function(doc){var d=doc.data()||{};rows.push({i:(typeof d.i==='number'?d.i:parseInt(String(doc.id).slice(prefix.length),10)||0),b64:d.b64||d.data||''});});
+rows.sort(function(a,b){return a.i-b.i;});
+var b64=rows.map(function(r){return r.b64;}).join('');
+if(!b64)return null;
+return b64ToBlob(b64,file.mime||mimeByExt(file.name));
+}
+async function openFile(file,download){
+var w=null;
+try{if(!download)w=window.open('','_blank');}catch(e){}
 try{
-var url=null,raw=m.data||m.b64||m.base64;
-if(raw){var b64=String(raw).indexOf(',')>=0?String(raw).split(',').pop():String(raw);url=URL.createObjectURL(b64ToBlob(b64,m.mime||mimeByExt(m.name)));}
-else if(m.url){url=m.url;}
-else{toast('Opening '+m.name);url=URL.createObjectURL(b64ToBlob(await window.fetchChunks(m),m.mime||mimeByExt(m.name)));}
-UI.viewer={url:url,name:m.name};render();
-}catch(e){console.error(e);toast((e&&e.message)||'Could not open file','bad');}
-};
+var blob=null;
+if(file.b64)blob=b64ToBlob(file.b64,file.mime||mimeByExt(file.name));
+else if(file.chunks)blob=await fetchChunks(file);
+if(!blob)throw new Error('File data not found on server');
+var url=URL.createObjectURL(blob);
+if(download){var a=document.createElement('a');a.href=url;a.download=file.name||'file';document.body.appendChild(a);a.click();a.remove();}
+else if(w)w.location.href=url;
+else window.open(url,'_blank');
+setTimeout(function(){URL.revokeObjectURL(url);},60000);
+}catch(e){console.error(e);if(w)w.close();try{toast('Could not open file. Please check your connection and try again.','bad');}catch(_){}}
+}
+window.__openFileFix=openFile;
+function ready(){return typeof SY!=='undefined'&&SY.ready;}
+async function waitReady(ms){var t=Date.now();while(!ready()&&Date.now()-t<ms){await new Promise(function(r){setTimeout(r,250);});}return ready();}
+if(typeof window.doLogin==='function'&&!window.__loginFixV4){
+window.__loginFixV4=true;
 var origLogin=window.doLogin;
-if(typeof origLogin==='function'){
-window.doLogin=function(id,pass){
-var noCache=!(typeof DB!=='undefined'&&DB.students&&DB.students.length);
-if(typeof SYNC!=='undefined'&&SYNC.on&&typeof SY!=='undefined'&&!SY.ready&&noCache){
-toast('Connecting to the institute server');
+window.doLogin=async function(id,pass,role){
 ensureCol(true);
-var tries=0,iv=setInterval(function(){tries++;if(SY.ready){clearInterval(iv);origLogin(id,pass);}else if(tries>=60){clearInterval(iv);toast('Still connecting to the institute server. Check your internet and try again.','bad');}else if(tries%4===0){ensureCol(true);}},1000);
-return;
-}
-return origLogin(id,pass);
+if(!ready())await waitReady(15000);
+debug();
+var result=await origLogin(id,pass,role);
+debug();
+if(typeof result==='string'&&result)return result;
+if(typeof UI!=='undefined'&&UI.user)return result;
+for(var i=0;i<8;i++){await new Promise(function(r){setTimeout(r,250);});if(typeof UI!=='undefined'&&UI.user)return result;}
+if(!ready()&&!students().length)return 'Still connecting to the server. Please wait a few seconds and try again.';
+return 'Invalid ID or password.';
 };
 }
-ensureCol();
-setInterval(function(){if(typeof SY!=='undefined'&&!SY.ready)ensureCol();},5000);
-window.addEventListener('online',function(){ensureCol(true);});
+ensureCol(true);
+var iv=setInterval(function(){debug();if(ready()&&students().length){clearInterval(iv);return;}ensureCol(false);},3000);
+setTimeout(function(){clearInterval(iv);debug();},60000);
 })();
+/* Compatibility with the PDF helpers the 5-features script expects. */
+(function(){
+window.ensureServer=async function(){return (typeof SY!=='undefined'&&SY.col)||null;};
+window.mimeByExt=function(name){name=String(name||'').toLowerCase();if(name.endsWith('.pdf'))return 'application/pdf';if(name.endsWith('.png'))return 'image/png';if(name.endsWith('.jpg')||name.endsWith('.jpeg'))return 'image/jpeg';if(name.endsWith('.mp4'))return 'video/mp4';if(name.endsWith('.mp3'))return 'audio/mpeg';return 'application/octet-stream';};
+window.b64ToBlob=function(b64,mime){b64=String(b64||'').replace(/^data:[^,]+,/,'');var bin=atob(b64);var bytes=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return new Blob([bytes],{type:mime||'application/octet-stream'});};
+window.fetchChunks=async function(m){var col=await window.ensureServer();if(!col)throw new Error('not connected');var prefix='zfile_'+m.id+'_';var snap=await col.where(firebase.firestore.FieldPath.documentId(),'>=',prefix).where(firebase.firestore.FieldPath.documentId(),'<',prefix+'\uf8ff').get({source:'server'});var rows=[];snap.forEach(function(doc){var d=doc.data()||{};rows.push({i:(typeof d.i==='number'?d.i:parseInt(String(doc.id).slice(prefix.length),10)||0),b64:d.b64||d.data||''});});rows.sort(function(a,b){return a.i-b.i;});return rows.map(function(r){return r.b64;}).join('');};
+window.openFile=async function(arg){var m=(arg&&typeof arg==='object')?arg:((typeof DB!=='undefined'&&DB.materials||[]).find(function(x){return x.id===arg;}));if(!m){try{toast('File not found','bad');}catch(e){}return;}try{var url,raw=m.data||m.b64||m.base64;if(raw)url=URL.createObjectURL(window.b64ToBlob(raw,m.mime||window.mimeByExt(m.name)));else if(m.url)url=m.url;else{try{toast('Opening file...');}catch(e){}url=URL.createObjectURL(window.b64ToBlob(await window.fetchChunks(m),m.mime||window.mimeByExt(m.name)));}if(typeof UI!=='undefined'){UI.viewer={url:url,name:m.name};if(typeof render==='function')render();}else window.open(url,'_blank');}catch(e){console.error(e);try{toast('Could not open file. Check connection and retry.','bad');}catch(_){}}};
+})();
+(function(){var n=0;var t=setInterval(function(){n++;var d=window.__loginDebug;if(d){var el=document.getElementById('login-debug');if(!el){el=document.createElement('div');el.id='login-debug';el.style.display='none';document.body.appendChild(el);}el.textContent='Login data diagnostic: ready='+d.ready+' students='+d.studentCount+' IYS-26-0001 present='+(d.hasStudent0001?'yes':'no');if(d.ready&&d.studentCount>0)clearInterval(t);}if(n>40)clearInterval(t);},1000);})();
