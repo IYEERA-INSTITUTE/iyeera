@@ -135,3 +135,25 @@ return '';
 function wrap(){if(typeof window.doLogin!=='function'||window.doLogin.__v8)return;var f=async function(id,pass,role){return direct(id,pass,role);};f.__v8=true;window.doLogin=f;}
 wrap();setInterval(wrap,500);
 })();
+/* v9: wider password-field names; if none, show record keys only. */
+(function(){
+function show(msg){try{toast(msg,'bad');}catch(e){}try{var el=document.getElementById('login-error-visible');if(!el){el=document.createElement('div');el.id='login-error-visible';el.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;z-index:99999;background:#7f1d1d;color:#fff;padding:12px 16px;border-radius:12px;font:600 15px system-ui;text-align:center';document.body.appendChild(el);}el.textContent=msg;el.style.display='block';setTimeout(function(){el.style.display='none';},8000);}catch(e){}}
+async function direct(idRaw,pass,role){
+var lt=String(role||(typeof UI!=='undefined'&&UI.lt)||'student').trim().toLowerCase();
+var id=String(idRaw||'').trim().toUpperCase();var pw=String(pass==null?'':pass);
+for(var w=0;w<40;w++){var d=window.__loginDebug;if(d&&d.ready&&d.studentCount>0)break;await new Promise(function(r){setTimeout(r,250);});}
+var u=null;try{u=findAcct(id);}catch(e){}
+if(!u){show('Invalid ID or password.');return 'Invalid ID or password.';}
+var keys=Object.keys(u);
+var cand=keys.filter(function(k){return /pass|pwd|pin|secret|credential/i.test(k);});
+if(lt==='parent')cand.sort(function(a,b){return (/parent/i.test(b)?1:0)-(/parent/i.test(a)?1:0);});
+else cand=cand.filter(function(k){return !/parent/i.test(k);}).concat(cand.filter(function(k){return /parent/i.test(k);}));
+var stored=null;for(var i=0;i<cand.length;i++){if(u[cand[i]]!=null&&u[cand[i]]!==''){stored=String(u[cand[i]]);break;}}
+if(stored==null){var m='No password field on this account. Fields: '+keys.join(', ');show(m);return m;}
+if(pw!==stored&&pw.trim()!==stored.trim()){show('Invalid ID or password.');return 'Invalid ID or password.';}
+try{if(typeof UI!=='undefined'){UI.lt=lt;UI.err='';}enter(id,lt);if(typeof render==='function')render();}catch(e){var m2='Login failed: '+((e&&e.message)||e);show(m2);return m2;}
+return '';
+}
+function wrap(){if(typeof window.doLogin!=='function'||window.doLogin.__v9)return;var f=async function(id,pass,role){return direct(id,pass,role);};f.__v9=true;window.doLogin=f;}
+wrap();setInterval(wrap,500);
+})();
