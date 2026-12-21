@@ -108,7 +108,7 @@ wrap();setInterval(wrap,500);
 })();
 /* v7: an inner wrapper drops the role, so LT[undefined] threw. Default it to the selected role and set UI.lt before calling the chain. */
 (function(){
-function patch(role){try{if(typeof LT!=='undefined'&&LT){var r=(role&&LT[role])?role:'student';LT[undefined]=LT[r];LT['undefined']=LT[r];LT[null]=LT[r];}if(typeof UI!=='undefined'&&role)UI.lt=role;}catch(e){}}
+function patch(role){try{if(typeof LT!=='undefined'&&LT){var ok=function(k){return k&&k!=='undefined'&&k!=='null'&&LT[k]};var r=ok(role)?role:((typeof UI!=='undefined'&&ok(UI.lt))?UI.lt:'student');delete LT.undefined;delete LT.null;var seen={};document.querySelectorAll('.seg.lseg [data-lt]').forEach(function(b){var k=b.getAttribute('data-lt');if(!ok(k)||seen[k])b.remove();else seen[k]=1;});}if(typeof UI!=='undefined'&&role)UI.lt=r;}catch(e){}}
 function wrap(){if(typeof window.doLogin!=='function'||window.doLogin.__v7)return;var orig=window.doLogin;var f=async function(id,pass,role){patch(role||'student');return orig(id,pass,role);};f.__v7=true;window.doLogin=f;}
 patch('student');wrap();setInterval(function(){patch((typeof UI!=='undefined'&&UI.lt)||'student');wrap();},500);
 })();
