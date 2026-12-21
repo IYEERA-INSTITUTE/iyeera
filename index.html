@@ -549,6 +549,9 @@ html,body,*{touch-action:pan-x pan-y}
 .tabs button.abt,.tabs button.abt[aria-current=page]{color:#fff;background:#f29a1f;font-weight:700;animation:abt 1.8s ease-in-out infinite}
 @keyframes abt{0%,100%{box-shadow:0 0 6px #f29a1f;scale:1}50%{box-shadow:0 0 18px 4px #f29a1f;scale:1.06}}
 @media (prefers-reduced-motion:reduce){.tabs button.abt{animation:none}}</style>
+<style>.side button.abt,.side button.abt:hover,.side button.abt[aria-current=page]{background:#f29a1f;color:#fff;font-weight:700;margin:10px 8px;animation:abt 1.8s ease-in-out infinite}
+.dlapp{position:fixed;right:18px;bottom:18px;z-index:24}@media(max-width:900px){.dlapp{bottom:90px}}
+@media (prefers-reduced-motion:reduce){.side button.abt{animation:none}}</style>
 <div id="bgfx" hidden aria-hidden="true"></div>
 <div id="splash" aria-hidden="true"><div class="sp-bg"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div><div class="sp"><div class="mark"><div class="st"></div><i class="ring r1"></i><i class="ring r2"></i><img id="splogo" alt=""></div><div class="ln"><i></i></div></div></div>
 <div id="app"></div>
@@ -720,7 +723,8 @@ const NAV={
  admin:[['dashboard','Dashboard','dash'],['students','Students and parents','users'],['teachers','Teachers','users'],['subjects','Subjects','book'],['logins','Logins','shield'],['admins','Admin accounts','users'],['backups','Backups','db'],['attendance','Attendance','clock'],['tests','Tests and marks','marks'],['classes','Classes','video'],['feedback','Feedback','chat'],['settings','Settings','settings'],['notices','Announcements','bell'],['locate','About us','users']],
  developer:[['settings','Settings','settings'],['access','Access rules','shield'],['audit','Audit log','list'],['data','Data and backup','db']]};
 const GATE={classes:'online',tests:'tests',marks:'tests',feedback:'feedback'};
-const navFor=r=>NAV[r].filter(n=>r==='developer'||!GATE[n[0]]||modOn(GATE[n[0]]));
+const devNav=()=>[...NAV.admin.filter(n=>n[0]!=='locate').map(n=>n[0]==='settings'?['asettings','Institute settings','settings']:n),...NAV.developer.map(n=>n[0]==='settings'?['settings','System settings','settings']:n),['inst','Institute details','users'],...NAV.admin.filter(n=>n[0]==='locate')];
+const navFor=r=>(r==='developer'?devNav():NAV[r]).filter(n=>r==='developer'||!GATE[n[0]]||modOn(GATE[n[0]]));
 const ROLE_LABEL={student:'Student',parent:'Parent',teacher:'Teacher',admin:'Admin',developer:'Developer'};
 
 /* ================= session + login ================= */
@@ -735,7 +739,7 @@ addEventListener('pointerdown',()=>{if(UI.user&&readSess())setSession()});
 function findAcct(id){if(id.startsWith('IYS-'))return stu(id);if(id.startsWith('IYT-'))return teach(id);if(id.startsWith('IYA-'))return DB.admins.find(a=>a.id===id);if(id.startsWith('IYD-'))return DB.devs.find(a=>a.id===id);return null}
 function enter(id,role,quiet){const u=findAcct(id);if(!u)return;if(role==='parent'&&!modOn('parentview'))return;UI.user=u;UI.role=role;if(!quiet)UI.fx='view';UI.view=navFor(role)[0][0];UI.pair=null;UI.modal=null;UI.sheet=false;setSession();
  const must=role==='student'?u.mS:role==='parent'?u.mP:u.m;if(must&&!quiet)UI.modal={type:'mustchange'};else if(must)UI.modal={type:'mustchange'}}
-async function doLogin(idRaw,pw,lt){const id=idRaw.trim().toUpperCase();const k=tries[id];
+async function doLogin(idRaw,pw,lt){if(SYNC.on&&!SY.ready&&!(SY.base&&SY.base.students))return 'Still connecting to the institute server. Check your internet and try again.';const id=idRaw.trim().toUpperCase();const k=tries[id];
  if(k&&k.until>Date.now())return `Too many wrong tries. Try again in ${Math.ceil((k.until-Date.now())/60000)} minutes, or ask the office to reset your password.`;
  const u=findAcct(id);const pref=id.startsWith('IYS-')?'student':id.startsWith('IYT-')?'teacher':id.startsWith('IYA-')?'admin':id.startsWith('IYD-')?'developer':null;
  const okTab=pref==='student'?(lt==='student'||lt==='parent'):pref==='developer'?lt==='admin':pref===lt;
@@ -761,13 +765,15 @@ function loginHtml(){
  </form><div class="lside">${STAR}<h2>${esc(cfg().loginHead||'Every class, mark and attendance in one place.')}</h2><ul><li>Students follow their study plan and tests</li><li>Parents see attendance, today's lessons and results</li><li>Teachers manage only their own classes</li></ul></div></div></div>`}
 function appHtml(){
  const nav=navFor(UI.role);const {items,rest}=barSplit(nav);
- const sideBtn=([k,l,i])=>`<button data-act="go" data-v="${k}" ${UI.view===k?'aria-current="page"':''}>${ic(i)}<span>${l}</span></button>`;
+ const sideBtn=([k,l,i])=>`<button ${k==='locate'?'class="abt"':''} data-act="go" data-v="${k}" ${UI.view===k?'aria-current="page"':''}>${ic(i)}<span>${l}</span></button>`;
  const tabBtn=([k,l,i])=>`<button ${k==='locate'?'class="abt"':''} data-act="go" data-v="${k}" ${UI.view===k?'aria-current="page"':''}>${ic(i)}<span${l.length>11?' style="font-size:10px;letter-spacing:-.2px"':''}>${l.replace('Study plan','Plan').replace('Study material','Material').replace('Lesson plans','Plans').replace('Students and parents','Students').replace('Online classes','Classes').replace("Today's learning",'Learning')}</span></button>`;
  const moreOn=rest.some(r=>r[0]===UI.view);
  return `<header class="bar"><img class="logo" src="${LOGO}" alt="Iyeera Global Training Institute"><div class="who acct" id="acct"><button class="idbtn" data-act="acct" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu"><span>${esc(UI.user.id)}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="acctmenu" role="menu"><div class="amh"><b>${esc(UI.user.name)}</b><span class="sm sub">${ROLE_LABEL[UI.role]}</span></div><button role="menuitem" data-act="chpw">${ic('shield')}<span>Change password</span></button><button role="menuitem" data-act="pinset">${ic('shield')}<span>${hasPin()?'Change app PIN':'Set app PIN'}</span></button>${canInstall()?'<button role="menuitem" data-act="install">${ic(\'more\')}<span>Install app</span></button>':''}<button role="menuitem" class="danger" data-act="asklogout">${ic('out')}<span>Log out</span></button></div></div></header>
- ${SYNC.on?'':'<div style="background:#b3261e;color:#fff;padding:8px 14px;font-size:13px">Not syncing: changes stay on this phone only.</div>'}<div class="shell"><nav class="side" aria-label="Main">${nav.map(sideBtn).join('')}</nav><main class="content" id="view" tabindex="-1">${viewHtml()}</main></div>
- <nav class="tabs" aria-label="Main">${items.map(tabBtn).join('')}${rest.length?`<button data-act="more" ${moreOn?'aria-current="page"':''}>${ic('more')}<span>More</span></button>`:''}</nav>`}
+ ${SYNC.on?'':'<div style="background:#b3261e;color:#fff;padding:8px 14px;font-size:13px">Not syncing: changes stay on this phone only.</div>'}<div class="shell"><nav class="side" aria-label="Main">${grouped(nav,sideBtn)}</nav><main class="content" id="view" tabindex="-1">${viewHtml()}</main></div>
+ <nav class="tabs" aria-label="Main">${items.filter(x=>x[0]!=='locate').map(tabBtn).join('')}${rest.length?`<button data-act="more" ${moreOn?'aria-current="page"':''}>${ic('more')}<span>More</span></button>`:''}${items.filter(x=>x[0]==='locate').map(tabBtn).join('')}</nav>`}
 function barSplit(n){const ab=n.find(x=>x[0]==='locate');if(!ab)return n.length<=5?{items:n,rest:[]}:{items:n.slice(0,4),rest:n.slice(4)};const o=n.filter(x=>x!==ab);return{items:[...o.slice(0,3),ab],rest:o.slice(3)}}
+const GROUPS=[['',['dashboard']],['People',['students','teachers','logins','admins']],['Studies',['subjects','attendance','tests','classes']],['Messages',['notices','feedback']],['App setup',['look','asettings','settings','inst','backups']],['Developer',['access','audit','data']]];
+function grouped(list,btn){if(!isAdmin())return list.map(btn).join('');const used=new Set(['locate']);let out='';for(const [t,keys] of GROUPS){const g=keys.map(k=>list.find(x=>x[0]===k)).filter(Boolean);if(!g.length)continue;g.forEach(x=>used.add(x[0]));out+=(t?`<p class="xs sub" style="margin:10px 12px 2px;font-weight:700">${t}</p>`:'')+g.map(btn).join('')}return out+list.filter(x=>!used.has(x[0])).map(btn).join('')+list.filter(x=>x[0]==='locate').map(btn).join('')}
 function viewHtml(){try{if(UI.role==='teacher'&&UI.view!=='home'&&UI.view!=='notices'&&!UI.user.classes.length)return '<div class="empty">No classes have been assigned to you yet. Ask the institute office to assign your classes.</div>';const f=V[UI.role][UI.view];return f?f():'<div class="empty">This page is not available.</div>'}catch(e){console.error(e);return `<div class="empty">Something went wrong showing this page.</div>`}}
 const CALM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
 let NAVBUSY=false;
@@ -776,8 +782,8 @@ function closing(){return new Promise(r=>{const m=$('#modal');if(CALM||!m.firstE
 function fxTargets(){const v=$('#view');if(!v)return [...document.querySelectorAll('.lform>*,.lside>*')];const out=[];[...v.children].forEach(c=>{if(c.matches('.grid,.tiles'))out.push(...c.children);else out.push(c)});return out}
 function countUp(){document.querySelectorAll('#view .tile b').forEach((b,i)=>{const m=/^(\d+)(%?)$/.exec(b.textContent.trim());if(!m||+m[1]<2)return;const to=+m[1],suf=m[2],t0=performance.now()+250+i*55,dur=900;b.textContent='0'+suf;const step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/dur));b.textContent=Math.round(to*(1-Math.pow(1-k,3)))+suf;if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)})}
 function playFx(kind){if(CALM)return;fxTargets().forEach((el,i)=>{el.style.setProperty('--d',Math.min(i,10)*(kind==='view'?55:35)+'ms');el.setAttribute('data-rise',kind)});if(kind==='view')countUp()}
-function render(){const lk=JSON.stringify(DB&&DB.look);if(lk!==lookSeen){lookSeen=lk;applyLook()}document.body.classList.remove('navhide');const a=$('#app');const fx=UI.fx||'';UI.fx='';a.dataset.fx=fx;a.innerHTML=UI.user?appHtml():loginHtml();renderModal();if(UI.sheet)renderSheet();if(fx)playFx(fx);try{if(UI.user&&UI.view==='locate')abxInit()}catch(e){console.error(e)}}
-function renderSheet(){const nav=barSplit(navFor(UI.role)).rest;{const m=$('#modal');m.dataset.fresh=m.firstElementChild?'':'1'}$('#modal').innerHTML=`<div class="scrim" data-act="closesheet" style="align-items:flex-end"><div class="modal" style="border-radius:20px 20px 0 0;width:100%;max-width:640px;margin-bottom:0;padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))"><h3>More</h3><div class="stack" style="display:grid;gap:6px">${nav.map(([k,l,i])=>`<button class="btn line" style="justify-content:flex-start" data-act="go" data-v="${k}">${ic(i)} ${l}</button>`).join('')}</div></div></div>`}
+function render(){applyInst();const lk=JSON.stringify(DB&&DB.look);if(lk!==lookSeen){lookSeen=lk;applyLook()}document.body.classList.remove('navhide');const a=$('#app');const fx=UI.fx||'';UI.fx='';a.dataset.fx=fx;a.innerHTML=UI.user?appHtml():loginHtml();renderModal();if(UI.sheet)renderSheet();if(fx)playFx(fx);try{if(UI.user&&UI.view==='locate')abxInit()}catch(e){console.error(e)}}
+function renderSheet(){const nav=barSplit(navFor(UI.role)).rest;{const m=$('#modal');m.dataset.fresh=m.firstElementChild?'':'1'}$('#modal').innerHTML=`<div class="scrim" data-act="closesheet" style="align-items:flex-end"><div class="modal" style="border-radius:20px 20px 0 0;width:100%;max-width:640px;margin-bottom:0;padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))"><h3>More</h3><div class="stack" style="display:grid;gap:6px">${grouped(nav,([k,l,i])=>`<button class="btn line" style="justify-content:flex-start" data-act="go" data-v="${k}">${ic(i)} ${l}</button>`)}</div></div></div>`}
 function setView(v){UI.fx='view';UI.view=v;UI.sheet=false;UI.calOff=0;UI.attDay=null;UI.clr=0;UI.rate=0;UI.fbTab='student';window.scrollTo(0,0)}
 const head=(t,s)=>`<div class="ph"><h1>${t}</h1>${s?`<p class="sub">${s}</p>`:''}</div>`;
 const empty=t=>`<div class="empty">${t}</div>`;
@@ -886,7 +892,7 @@ V.parent.notices=()=>head('Announcements')+`<div class="content">${noticesList(U
 
 /* ================= ADMIN: backup, delete, restore ================= */
 const clone=o=>JSON.parse(JSON.stringify(o));
-const isAdmin=()=>UI.role==='admin';
+const isAdmin=()=>UI.role==='admin'||UI.role==='developer';
 const safeName=x=>String(x).replace(/[^A-Za-z0-9-]+/g,'-').replace(/^-+|-+$/g,'');
 function downloadJson(name,obj){const b=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
 function backupName(b){const o=b.kind==='student'?b.student:b.teacher;return `IYEERA-backup-${b.kind}-${o.id}-${safeName(o.name)}-${TODAY}.json`}
@@ -1145,7 +1151,7 @@ const LISTS=['materials','tests','attendance','logs','online','timetable'];
 function purgeSubjects(){const ok=s=>!s||subs().includes(s);DB.tests.forEach(t=>{if(!ok(t.subject))delete DB.marks[t.id]});LISTS.forEach(k=>DB[k]=(DB[k]||[]).filter(r=>ok(r.subject)));Object.keys(DB.plans).forEach(k=>{if(!ok(k.split('|')[1]))delete DB.plans[k]});DB.teachers.forEach(t=>{if(!ok(t.subject)){t.subject='';t.classes=[]}})}
 function renameSubject(o,n){LISTS.concat('teachers').forEach(k=>(DB[k]||[]).forEach(r=>{if(r.subject===o)r.subject=n}));[DB.plans,...Object.values(DB.progress)].forEach(m=>Object.keys(m).forEach(k=>{const nk=k.replace('|'+o,'|'+n);if(nk!==k){m[nk]=m[k];delete m[k]}}));if(SC[o])SC[n]=SC[o]}
 function cleanName(v){v=(v||'').replace(/[<>"'&|#`]/g,'').trim().slice(0,30);if(subs().some(s=>s.toLowerCase()===v.toLowerCase())){toast('That subject already exists');return''}return v}
-document.addEventListener('click',e=>{const t=e.target.closest('[data-sj],[data-bg]');if(!t||!UI.user||UI.role!=='admin')return;const i=+t.dataset.i,b=t.dataset.bg;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-sj],[data-bg]');if(!t||!UI.user||!isAdmin())return;const i=+t.dataset.i,b=t.dataset.bg;
  if(b){readLook();if(b==='del')LOOK.pics=LOOK.pics.filter((_,k)=>k!==i);else LOOK.clear=b==='clear';saveLook();applyLook();render();return}
  const a=t.dataset.sj,l=[...subs()];
  if(a==='add'){const n=cleanName(prompt('New subject name'));if(!n)return;l.push(n)}
@@ -1153,7 +1159,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-sj],[data-
  if(a==='del'){if(l.length<2||!confirm('Remove '+l[i]+' and delete its records?'))return;l.splice(i,1)}
  if(a==='purge'&&!confirm('Delete all records of other subjects? This cannot be undone.'))return;
  DB.subjects=l;if(a==='del'||a==='purge')purgeSubjects();save();render()});
-document.addEventListener('change',async e=>{if(!e.target.matches('[data-bgfile]')||UI.role!=='admin')return;readLook();const pics=[...LOOK.pics];
+document.addEventListener('change',async e=>{if(!e.target.matches('[data-bgfile]')||!isAdmin())return;readLook();const pics=[...LOOK.pics];
  for(const f of e.target.files){if(pics.length>=3){toast('Remove an image first. Limit is 3.');break}
   try{const im=await createImageBitmap(f),k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>220000&&q>.3)u=c.toDataURL('image/jpeg',q-=.1);if(u.length<=300000)pics.push(u);else toast('Image too large')}catch(x){toast('Could not read that image')}}
  LOOK.pics=pics;LOOK.on=true;saveLook();applyLook();e.target.blur();render()});
@@ -1244,7 +1250,7 @@ function modalHtml(){const m=UI.modal;if(!m)return '';let body='',wide='';
   <div class="tw"><table><thead><tr><th>Subject</th><th>Attendance</th><th>Average marks</th></tr></thead><tbody>${subjectsFor(s.cls).map(sub=>`<tr><td>${dot(sub)} ${sub}</td><td>${pct(attPct(s.id,sub))}</td><td>${pct(subjAvg(s.id,sub))}</td></tr>`).join('')}</tbody></table></div>
   <div><span class="lbl">Feedback from this student and parent</span>${fb.length?fb.map(f=>`<div class="item" style="align-items:flex-start"><div class="grow"><div class="t">${esc(f.by==='student'?s.name:s.parent.name)} ${pill(f.by==='student'?'Student':'Parent','ink')}</div><div class="d">${esc(f.txt)}</div></div>${pill(f.status,'mute')}</div>`).join(''):'<p class="sub" style="margin-top:6px">No feedback yet.</p>'}</div>
   <div class="row" style="justify-content:flex-start"><button class="btn sm" data-act="cred" data-v="${s.id}">Edit details and login</button><button class="btn line sm" data-act="resetpw" data-v="${s.id}|S">Reset student password</button><button class="btn line sm" data-act="resetpw" data-v="${s.id}|P">Reset parent password</button></div>
-  ${UI.role==='admin'?`<div class="row" style="justify-content:flex-start"><button class="btn line sm" data-act="bkstu" data-v="${s.id}">Download backup</button><button class="btn bad sm" data-act="delstu" data-v="${s.id}">Delete student</button></div>`:''}`}
+  ${isAdmin()?`<div class="row" style="justify-content:flex-start"><button class="btn line sm" data-act="bkstu" data-v="${s.id}">Download backup</button><button class="btn bad sm" data-act="delstu" data-v="${s.id}">Delete student</button></div>`:''}`}
 
  else if(m.type==='delacct'&&isAdmin()){const T=m.kind==='teacher',o=T?teach(m.id):stu(m.id);if(!o){UI.modal=null;return ''}const ok=m.backed&&m.ack;
   body=`<div class="row nw"><div><h2>Delete ${T?'teacher':'student'}: ${esc(o.name)}</h2><span class="mono sub">${o.id}${T?' · '+esc(o.subject):' · '+o.cls}</span></div><button class="x" data-act="closemodal" aria-label="Close">✕</button></div>
@@ -1601,6 +1607,12 @@ async function syncStart(){
  }catch(e){console.error(e);setTimeout(syncStart,20000)}}
 addEventListener('online',()=>{SY.col?syncSoon():syncStart()});
 
+const INST0={...INST},IF=[['name','Institute name'],['phone','Phone 1'],['phone2','Phone 2'],['email','Email'],['addr','Address'],['map','Google Maps link']];
+function applyInst(){const d=(DB&&DB.inst)||{};Object.assign(INST,INST0,d);if(d.addr&&d.addr!==INST0.addr)INST.embed='https://www.google.com/maps?q='+encodeURIComponent(d.addr)+'&output=embed'}
+V.developer.inst=()=>head('Institute details','Shown in About us on every phone.')+`<section class="card">${IF.map(([k,l])=>`<label class="f">${l}<input type="text" data-inst="${k}" value="${esc(INST[k]||'')}"></label>`).join('')}<button class="btn" data-instsave>Save</button></section>`;
+document.addEventListener('click',e=>{if(!e.target.closest('[data-instsave]')||UI.role!=='developer')return;const d={};document.querySelectorAll('[data-inst]').forEach(i=>{const v=i.value.replace(/[<>"'`]/g,'').trim();if(v&&(i.dataset.inst!=='map'||/^https:\/\//.test(v)))d[i.dataset.inst]=v});DB.inst=d;save();toast('Saved');render()});
+Object.keys(V.admin).forEach(k=>{if(k!=='settings'&&k!=='admins')V.developer[k]=V.developer[k]||V.admin[k]});V.developer.admins=V.admin.admins;V.developer.asettings=V.admin.settings;V.developer.locate=aboutView;
+if(/Windows|CrOS/.test(navigator.userAgent)&&!matchMedia('(display-mode:standalone)').matches){const b=document.createElement('button');b.className='btn dlapp';b.textContent='Download app';b.onclick=async()=>{if(DEFERRED){DEFERRED.prompt();const r=await DEFERRED.userChoice;DEFERRED=null;if(r.outcome==='accepted')b.remove()}else alert('Open this site in Chrome or Edge, then click the install icon in the address bar, or use the browser menu and choose Install. If it is already installed, open it from your apps.')};document.body.appendChild(b);addEventListener('appinstalled',()=>b.remove())}
 (async()=>{try{runSplash()}catch(e){const sp=document.getElementById('splash');if(sp)sp.remove()}try{applyLook()}catch(e){}DB=load();if(!DB){DB=await seed();save()}try{restore()}catch(e){}render();try{showLock()}catch(e){}try{syncStart()}catch(e){console.error(e)}})();
 </script>
 <script>if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
