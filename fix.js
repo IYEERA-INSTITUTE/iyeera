@@ -35,3 +35,35 @@ try{if(!Element.prototype.replaceChildren)Element.prototype.replaceChildren=func
 'html[data-theme=dark] ::selection{background:var(--brand);color:var(--brand-ink)}',
 'html[data-theme=dark] :focus-visible{outline-color:var(--brand)}'
 ].join('');(document.head||document.documentElement).appendChild(s);})();
+/* Full-width top bar + Settings font colour (separate light/dark, persisted per mode). Heading/List/Subheading are opt-in ticks; unticked categories keep their old colour. Login/password screens are excluded and untouched. */
+(function(){if(window.__iyeeraFontColours)return;window.__iyeeraFontColours=1;
+var KEY='iyeera-font-colours-v1';
+var DEF={light:{colour:'#1c1a15',heading:false,list:false,subheading:false},dark:{colour:'#f5f2ea',heading:false,list:false,subheading:false}};
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function load(){try{var v=JSON.parse(localStorage.getItem(KEY)||'null');if(!v||typeof v!=='object')return clone(DEF);['light','dark'].forEach(function(m){v[m]=Object.assign({},DEF[m],v[m]||{});if(!/^#[0-9a-f]{6}$/i.test(v[m].colour))v[m].colour=DEF[m].colour;['heading','list','subheading'].forEach(function(c){v[m][c]=!!v[m][c];});});return v;}catch(e){return clone(DEF);}}
+var state=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+var SEL={list:['.item .t','.item','li','.list-item','.row','td','.tile b','.tile'],subheading:['h3','h4','h5','h6','.ph p','.item .d','.tile span','.mut','.muted','.lbl','.d','.sub','.subtitle','.subheading','small'],heading:['h1','h2','.ph h1','.ph h2','.setg','.heading','.title']};
+function apply(){
+ var css='.bar{width:calc(100% + 32px)!important;max-width:none!important;margin-left:-16px!important;margin-right:-16px!important;left:0!important;right:0!important;top:0!important;border-radius:0!important;padding-left:max(20px,env(safe-area-inset-left))!important;padding-right:max(20px,env(safe-area-inset-right))!important;box-sizing:border-box!important}';
+ css+='.ifc-card{background:var(--card,#fff);border:1px solid var(--line,#e7e2d6);border-radius:18px;padding:16px;margin:0 0 16px;color:var(--ink,#1c1a15)}.ifc-title{font-weight:800;font-size:17px;margin-bottom:4px}.ifc-note{font-size:13px;color:var(--mut,#6f6a5e);line-height:1.45}.ifc-mode{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 0 2px;margin-top:12px;border-top:1px solid var(--line,#e7e2d6)}.ifc-mode-name{font-weight:700;min-width:92px}.ifc-check{display:inline-flex;gap:6px;align-items:center;cursor:pointer;font-size:14px}.ifc-check input[type=color]{width:46px;height:34px;padding:0;border:1px solid var(--line,#e7e2d6);border-radius:8px;background:none;cursor:pointer}.ifc-check input[type=checkbox]{width:18px;height:18px;cursor:pointer}';
+ ['light','dark'].forEach(function(m){var scope=(m==='dark')?'html[data-theme="dark"]':'html:not([data-theme="dark"])';['list','subheading','heading'].forEach(function(cat){if(!state[m][cat])return;css+=SEL[cat].map(function(s){return scope+' body:not(:has(input[type="password"])) '+s+':not(.btn):not(.bar *)';}).join(',')+'{color:'+state[m].colour+'!important}';});});
+ var el=document.getElementById('iyeera-font-colours-style');if(!el){el=document.createElement('style');el.id='iyeera-font-colours-style';(document.head||document.documentElement).appendChild(el);}if(el.textContent!==css)el.textContent=css;
+}
+function build(){
+ if(document.getElementById('iyeera-font-colours'))return;
+ if(document.querySelector('input[type="password"]'))return;
+ var heads=document.querySelectorAll('.ph h1,.ph h2,h1,h2,h3,.setg');var anchor=null;
+ for(var i=0;i<heads.length;i++){var t=(heads[i].textContent||'').trim();if(t.length<30&&/settings/i.test(t)){anchor=heads[i];break;}}
+ if(!anchor)return;
+ var panel=document.createElement('section');panel.id='iyeera-font-colours';panel.className='ifc-card';panel.setAttribute('aria-label','Font colour settings');
+ panel.innerHTML='<div class="ifc-title">Font colour</div><div class="ifc-note">Choose a colour for light and dark mode separately. Tick Heading, List or Subheading to apply it; unticked items keep their old colour. Your choices are saved for each mode.</div>'+['light','dark'].map(function(m){return '<div class="ifc-mode"><span class="ifc-mode-name">'+(m==='light'?'Light mode':'Dark mode')+'</span><label class="ifc-check">Colour <input type="color" data-ifc-colour="'+m+'" value="'+state[m].colour+'" aria-label="'+m+' mode font colour"></label>'+['heading','list','subheading'].map(function(c){return '<label class="ifc-check"><input type="checkbox" data-ifc-mode="'+m+'" data-ifc-cat="'+c+'"'+(state[m][c]?' checked':'')+'> '+(c==='subheading'?'Subheading':c.charAt(0).toUpperCase()+c.slice(1))+'</label>';}).join('')+'</div>';}).join('');
+ panel.addEventListener('input',function(e){var t=e.target;if(t.matches&&t.matches('[data-ifc-colour]')){state[t.getAttribute('data-ifc-colour')].colour=t.value;save();apply();}});
+ panel.addEventListener('change',function(e){var t=e.target;if(t.matches&&t.matches('[data-ifc-cat]')){state[t.getAttribute('data-ifc-mode')][t.getAttribute('data-ifc-cat')]=t.checked;save();apply();}});
+ var target=(anchor.closest&&anchor.closest('.ph'))||anchor;
+ if(target.parentNode)target.parentNode.insertBefore(panel,target.nextSibling);
+}
+apply();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){apply();build();});else build();
+try{new MutationObserver(function(){build();}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}
+})();
