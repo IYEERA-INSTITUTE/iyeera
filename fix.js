@@ -8,7 +8,7 @@ function load(src){return new Promise(function(res,rej){var s=document.createEle
 function attach(col){
 if(typeof SY==='undefined'||SY.ready||SY._fixListening)return;
 SY._fixListening=true;
-col.where(firebase.firestore.FieldPath.documentId(),'<','zfile_').onSnapshot(function(snap){try{onSnap(snap);}catch(e){console.error(e);}},function(e){console.error(e);SY._fixListening=false;SY.ready=false;setTimeout(function(){ensureCol(true);},5000);});
+(function(q){window._fixVersion=3;try{q.get({source:'server'}).then(function(s){if(!SY.ready)onSnap(s);}).catch(function(){});}catch(e){}return q;})(col.where(firebase.firestore.FieldPath.documentId(),'<','zfile_')).onSnapshot(function(snap){try{onSnap(snap);}catch(e){console.error(e);}},function(e){console.error(e);SY._fixListening=false;SY.ready=false;setTimeout(function(){ensureCol(true);},5000);});
 }
 async function ensureCol(force){
 if(fixCol){attach(fixCol);return fixCol;}
