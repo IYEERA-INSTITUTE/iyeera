@@ -112,3 +112,26 @@ function patch(role){try{if(typeof LT!=='undefined'&&LT){var r=(role&&LT[role])?
 function wrap(){if(typeof window.doLogin!=='function'||window.doLogin.__v7)return;var orig=window.doLogin;var f=async function(id,pass,role){patch(role||'student');return orig(id,pass,role);};f.__v7=true;window.doLogin=f;}
 patch('student');wrap();setInterval(function(){patch((typeof UI!=='undefined'&&UI.lt)||'student');wrap();},500);
 })();
+/* v8: direct login bypassing the wrapper chain that drops the role. Uses the app's own findAcct(id) and enter(id,role), with the same prefix and password checks as the original. */
+(function(){
+function show(msg){try{toast(msg,'bad');}catch(e){}try{var el=document.getElementById('login-error-visible');if(!el){el=document.createElement('div');el.id='login-error-visible';el.setAttribute('role','alert');el.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;z-index:99999;background:#7f1d1d;color:#fff;padding:12px 16px;border-radius:12px;font:600 15px system-ui;text-align:center';document.body.appendChild(el);}el.textContent=msg;el.style.display='block';setTimeout(function(){el.style.display='none';},6000);}catch(e){}}
+async function direct(idRaw,pass,role){
+var lt=String(role||(typeof UI!=='undefined'&&UI.lt)||'student').trim().toLowerCase();
+var id=String(idRaw||'').trim().toUpperCase();
+var pw=String(pass==null?'':pass);
+for(var w=0;w<40;w++){var d=window.__loginDebug;if(d&&d.ready&&d.studentCount>0)break;await new Promise(function(r){setTimeout(r,250);});}
+var pref=id.indexOf('IY')===0?id.slice(0,3):'';
+var okTab=(lt==='student'&&pref==='IYS')||(lt==='parent'&&(pref==='IYP'||pref==='IYS'))||(lt==='teacher'&&pref==='IYT')||(lt==='admin'&&pref==='IYA');
+if(pref&&!okTab){var m1='This ID belongs to a different role. Please select the correct tab above.';show(m1);return m1;}
+var u=null;try{u=findAcct(id);}catch(e){}
+if(!u){var m2='Invalid ID or password.';show(m2);return m2;}
+var fields=lt==='parent'?['parentPassword','parentPass','password','pass','pw','pin']:['password','pass','pw','pin'];
+var stored=null;for(var i=0;i<fields.length;i++){if(u[fields[i]]!=null&&u[fields[i]]!==''){stored=String(u[fields[i]]);break;}}
+if(stored==null){var m3='No password is set for this account. Please contact the institute.';show(m3);return m3;}
+if(pw!==stored&&pw.trim()!==stored.trim()){var m4='Invalid ID or password.';show(m4);return m4;}
+try{if(typeof UI!=='undefined'){UI.lt=lt;UI.err='';}enter(id,lt);if(typeof render==='function')render();}catch(e){console.error(e);var m5='Login failed: '+((e&&e.message)||e);show(m5);return m5;}
+return '';
+}
+function wrap(){if(typeof window.doLogin!=='function'||window.doLogin.__v8)return;var f=async function(id,pass,role){return direct(id,pass,role);};f.__v8=true;window.doLogin=f;}
+wrap();setInterval(wrap,500);
+})();
