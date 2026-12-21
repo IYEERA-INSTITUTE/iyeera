@@ -1532,7 +1532,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#lock [data-k]')
 document.addEventListener('keydown',e=>{if(!document.getElementById('lock'))return;if(/^\d$/.test(e.key))lockKey(e.key);else if(e.key==='Backspace')lockKey('del')});
 ['pointerdown','keydown','scroll','touchstart'].forEach(ev=>addEventListener(ev,()=>{if(!document.getElementById('lock'))lastAct=Date.now()},{passive:true,capture:true}));
 function idleCheck(){if(!UI.user)return;const idle=Date.now()-lastAct;
- if(idle>=IDLE_OUT){const d=document.getElementById('lock');if(d){d.remove();document.body.classList.remove('locked')}logout();toast('You were logged out after 15 minutes of inactivity.');return}
+ if(idle>=IDLE_OUT){const d=document.getElementById('lock');if(d){d.remove();document.body.classList.remove('locked')}logout();toast('You were logged out after 7 days of inactivity.');return}
  if(idle>=IDLE_LOCK&&hasPin())showLock()}
 setInterval(idleCheck,10e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)idleCheck()});
 let DEFERRED=null;
