@@ -1638,19 +1638,19 @@ document.addEventListener("submit",function(e){if(!e.target||e.target.id!=="atf"
 /* 5) Parent login: normalise the student ID and password, accept the parent password case-insensitively, and backfill a missing parent password for older students when an admin is signed in. */
 function ensureParentPw(){try{if(typeof UI==="undefined"||!UI.user||["admin","developer"].indexOf(UI.user.role)<0||typeof genPw!=="function")return;let changed=false;(DB.students||[]).forEach(s=>{if(!s.pwP){s.pwP=genPw();changed=true;}});if(changed&&typeof save==="function")save();}catch(e){}}
 function enhanceLogin(){const lid=document.getElementById("lid");if(lid&&!lid.dataset.loginFix){lid.dataset.loginFix="1";lid.setAttribute("autocapitalize","characters");lid.setAttribute("autocomplete","username");}const lpw=document.getElementById("lpw");if(lpw&&!lpw.dataset.loginFix){lpw.dataset.loginFix="1";lpw.setAttribute("autocomplete","current-password");}}
-if(typeof doLogin==="function"){const origLogin=doLogin;doLogin=async function(idRaw,pw){let id=String(idRaw||"").trim().toUpperCase().replace(/\s+/g,"");id=id.replace(/^IYP-/,"IYS-").replace(/^IYS(?=\d)/,"IYS-");let pass=String(pw||"").trim();try{if(typeof UI!=="undefined"&&UI.lt==="parent"){const s=(DB.students||[]).find(x=>String(x.id).toUpperCase()===id);if(s&&s.pwP&&pass.toLowerCase()===String(s.pwP).trim().toLowerCase())pass=String(s.pwP).trim();}}catch(e){}return origLogin(id,pass);};}
+if(typeof doLogin==="function"){const origLogin=doLogin;doLogin=async function(idRaw,pw,lt){let id=String(idRaw||"").trim().toUpperCase().replace(/\s+/g,"");id=id.replace(/^IYP-/,"IYS-").replace(/^IYS(?=\d)/,"IYS-");let pass=String(pw||"").trim();try{if(typeof UI!=="undefined"&&UI.lt==="parent"){const s=(DB.students||[]).find(x=>String(x.id).toUpperCase()===id);if(s&&s.pwP&&pass.toLowerCase()===String(s.pwP).trim().toLowerCase())pass=String(s.pwP).trim();}}catch(e){}return origLogin(id,pass,lt);};}
 function enhance(){try{enhanceTeacherForm();}catch(e){}try{enhanceLogin();}catch(e){}try{if(typeof UI!=="undefined"&&UI.attDay&&UI.attDay!==TODAY)UI.attDay=TODAY;}catch(e){}ensureParentPw();}
 enhance();new MutationObserver(enhance).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
-<script src="fix.js?v=3"></script></body></html>
-<script src="fix.js?v=5"></script>
-<script src="fix.js?v=6"></script>
-<script src="fix.js?v=7"></script>
-<script src="fix.js?v=8"></script>
-<script src="fix.js?v=9"></script>
-<script src="fix.js?v=10"></script>
-<script src="fix.js?v=11"></script>
-<script src="fix.js?v=12"></script>
-<script src="fix.js?v=13"></script>
-<script src="fix.js?v=14"></script>
+<script src="fix.js?v=15"></script></body></html>
+
+
+
+
+
+
+
+
+
+
