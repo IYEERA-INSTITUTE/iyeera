@@ -10,7 +10,7 @@ function debug(){try{var st=students();window.__loginDebug={fixVersion:4,ready:!
 function attach(col){
 if(typeof SY==='undefined'||SY._fixListening)return;
 SY._fixListening=true;
-(function(q){window._fixVersion=4;try{q.get({source:'server'}).then(function(snap){try{onSnap(snap);}catch(e){console.error(e);}SY.ready=true;debug();}).catch(function(e){console.error('Server fetch failed',e);debug();});}catch(e){console.error(e);}
+(function(q){window._fixVersion=4;if(!window.__sessAct){window.__sessAct=1;var __lastSess=0;['pointerdown','keydown','touchstart','scroll','mousemove'].forEach(function(ev){document.addEventListener(ev,function(){var n=Date.now();if(n-__lastSess>6e4){__lastSess=n;try{if(typeof UI!=='undefined'&&UI.user&&typeof setSession==='function')setSession(UI.user);}catch(e){}}},{passive:true});});}try{q.get({source:'server'}).then(function(snap){try{onSnap(snap);}catch(e){console.error(e);}SY.ready=true;debug();}).catch(function(e){console.error('Server fetch failed',e);debug();});}catch(e){console.error(e);}
 try{q.onSnapshot(function(snap){try{onSnap(snap);}catch(e){console.error(e);}SY.ready=true;debug();},function(e){console.error('Server listener failed',e);debug();});}catch(e){console.error(e);}})(col.where(firebase.firestore.FieldPath.documentId(),'<','zfile_'));
 }
 async function ensureCol(force){
