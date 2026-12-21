@@ -79,3 +79,5 @@ function build(){if(document.getElementById('iy-tab-card'))return;var a=document
 apply();build();
 new MutationObserver(function(){apply();build();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme'],childList:true,subtree:true});
 })();
+/* Equal specificity so the top tab/bar also matches in dark mode (overrides the earlier dark .bar rule). */
+(function(){var s=document.createElement('style');s.textContent='html[data-theme=dark] .bar,html[data-theme=light] .bar{background:var(--tab-card)!important}';document.head.appendChild(s);})();
