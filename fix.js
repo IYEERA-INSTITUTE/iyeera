@@ -241,3 +241,139 @@ return true;
 }
 if(!install()){var n=0,t=setInterval(function(){if(install()||++n>50)clearInterval(t)},200)}
 })();
+
+/*18 Master checkup: reliable delete/remove/cancel + undo for announcement/material/online class.
+   Root causes fixed: (1) window.confirm can be suppressed (installed PWA/iframe) so v16 silently
+   did nothing; (2) cloud 3-way merge resurrects a deleted row when the sync base is missing/stale.
+   Fix: in-app confirm modal, tombstones in DB.tomb that sync and scrub resurrected rows, undo that
+   clears the tombstone, role check, audit entry. Login/password/ID/session untouched.
+   Also: admin 'Coming next' placeholders are hidden into one collapsed Upcoming section at the
+   bottom with a short list. Window-capture runs before the v16 document-capture handler. */
+(function(){
+if(window.__fx18)return;window.__fx18=true;
+var MAP={delnotice:{key:'notices',label:'announcement',verb:'Delete',roles:['admin','developer','teacher']},
+ delmat:{key:'materials',label:'study material',verb:'Remove',roles:['teacher','admin','developer']},
+ delon:{key:'online',label:'online class',verb:'Cancel',roles:['teacher','admin','developer']}};
+function role(){try{return (typeof UI!=='undefined'&&UI&&((UI.user&&UI.user.role)||UI.role))||''}catch(e){return ''}}
+function db(){try{return (typeof DB!=='undefined'&&DB)||null}catch(e){return null}}
+function doSave(){try{if(typeof save==='function')save()}catch(e){}}
+function doRender(){try{if(typeof render==='function')render()}catch(e){}}
+function doToast(s){try{if(typeof toast==='function')toast(s)}catch(e){}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function tomb(d,key){if(!d.tomb||typeof d.tomb!=='object')d.tomb={};if(!Array.isArray(d.tomb[key]))d.tomb[key]=[];return d.tomb[key]}
+var css=document.createElement('style');css.textContent=
+'.fx18-back{position:fixed;inset:0;z-index:99990;background:rgba(10,12,20,.55);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}'+ 
+'.fx18-card{background:#fff;color:#141824;max-width:420px;width:100%;border-radius:16px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.35);box-sizing:border-box;overflow-wrap:anywhere}'+ 
+'.fx18-card h3{margin:0 0 8px;font-size:18px}.fx18-card p{margin:0 0 16px;line-height:1.45;opacity:.85}'+ 
+'.fx18-row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}'+ 
+'.fx18-row button{min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid #c9cede;background:#f4f6fb;color:#141824;font-weight:600;cursor:pointer}'+ 
+'.fx18-row button.fx18-yes{background:#c62828;border-color:#c62828;color:#fff}'+ 
+'.fx18-undo-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:99991;background:#141824;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:14px;align-items:center;max-width:min(94vw,520px);box-sizing:border-box;box-shadow:0 12px 34px rgba(0,0,0,.35)}'+ 
+'.fx18-undo-bar button{min-height:40px;padding:8px 16px;border:0;border-radius:9px;background:#ffd54f;color:#141824;font-weight:700;cursor:pointer}'+ 
+'.fx18-upcoming{margin:22px 0 8px;border:1px solid rgba(128,138,165,.35);border-radius:14px;padding:12px 16px}'+ 
+'.fx18-upcoming summary{cursor:pointer;font-weight:700;min-height:32px}'+ 
+'.fx18-upcoming ul{margin:8px 0 4px;padding-left:20px;line-height:1.7;opacity:.85}'+ 
+'[data-act=delnotice],[data-act=delmat],[data-act=delon]{position:relative;z-index:2;pointer-events:auto;min-height:36px}'+ 
+'@media (prefers-color-scheme:dark){.fx18-card{background:#1c2130;color:#eef1f8}.fx18-row button{background:#262c3f;color:#eef1f8;border-color:#3a4258}.fx18-row button.fx18-yes{background:#c62828;color:#fff}}'+ 
+'body.dark .fx18-card,body[data-theme=dark] .fx18-card{background:#1c2130;color:#eef1f8}';
+document.head.appendChild(css);
+function confirmBox(title,body,verb,cb){
+ var old=document.querySelector('.fx18-back');if(old)old.remove();
+ var back=document.createElement('div');back.className='fx18-back';back.setAttribute('role','dialog');back.setAttribute('aria-modal','true');
+ back.innerHTML='<div class="fx18-card"><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p><div class="fx18-row"><button type="button" class="fx18-no">Keep it</button><button type="button" class="fx18-yes">'+esc(verb)+'</button></div></div>';
+ document.body.appendChild(back);
+ function close(v){document.removeEventListener('keydown',onKey,true);back.remove();cb(v)}
+ function onKey(e){if(e.key==='Escape'){e.preventDefault();close(false)}}
+ document.addEventListener('keydown',onKey,true);
+ back.addEventListener('click',function(e){if(e.target===back)close(false)});
+ back.querySelector('.fx18-no').onclick=function(){close(false)};
+ back.querySelector('.fx18-yes').onclick=function(){close(true)};
+ var no=back.querySelector('.fx18-no');if(no&&no.focus)no.focus();
+}
+function undoBar(msg,restore){
+ var old=document.querySelector('.fx18-undo-bar');if(old)old.remove();
+ var bar=document.createElement('div');bar.className='fx18-undo-bar';
+ bar.innerHTML='<span>'+esc(msg)+'</span><button type="button" class="fx18-undo">Undo</button>';
+ document.body.appendChild(bar);
+ var done=false,timer=setTimeout(function(){if(!done){done=true;bar.remove()}},12000);
+ bar.querySelector('.fx18-undo').onclick=function(){if(done)return;done=true;clearTimeout(timer);bar.remove();restore()};
+}
+function audit(d,act,id,title){
+ try{if(!Array.isArray(d.fxAudit))d.fxAudit=[];d.fxAudit.push({at:new Date().toISOString(),role:role(),act:act,id:String(id),title:String(title||'').slice(0,120)});if(d.fxAudit.length>200)d.fxAudit=d.fxAudit.slice(-200)}catch(e){}
+}
+window.addEventListener('click',function(e){
+ var btn=e.target&&e.target.closest?e.target.closest('[data-act]'):null;if(!btn)return;
+ var act=btn.getAttribute('data-act'),m=MAP[act];if(!m)return;
+ e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+ var r=role();
+ if(r&&m.roles.indexOf(r)<0){doToast('Only '+m.roles.join(', ')+' can '+m.verb.toLowerCase()+' this '+m.label+'.');return}
+ var d=db();if(!d){doToast('Please wait a moment and try again.');return}
+ var arr=Array.isArray(d[m.key])?d[m.key]:[],id=btn.getAttribute('data-id');
+ var idx=arr.findIndex(function(x){return x&&String(x.id)===String(id)});
+ if(idx<0){doToast('This '+m.label+' is already removed.');scrub(true);return}
+ var item=arr[idx];
+ var name=item.title||item.name||item.subject||item.topic||'';
+ confirmBox(m.verb+' this '+m.label+'?',(name?'"'+name+'" ':'')+'will be removed for everyone. You can undo straight after.',m.verb,function(ok){
+  if(!ok)return;
+  try{
+   var cur=Array.isArray(d[m.key])?d[m.key]:[];
+   var i2=cur.findIndex(function(x){return x&&String(x.id)===String(id)});
+   if(i2>=0)cur.splice(i2,1);
+   var tb=tomb(d,m.key);if(tb.indexOf(String(id))<0)tb.push(String(id));
+   audit(d,act,id,name);doSave();doRender();
+   doToast(m.label.charAt(0).toUpperCase()+m.label.slice(1)+' '+(m.verb==='Cancel'?'cancelled':'removed')+'.');
+   undoBar(m.label.charAt(0).toUpperCase()+m.label.slice(1)+' '+(m.verb==='Cancel'?'cancelled':'removed')+'.',function(){
+    try{var t2=tomb(d,m.key),ti=t2.indexOf(String(id));if(ti>=0)t2.splice(ti,1);
+     var a2=Array.isArray(d[m.key])?d[m.key]:(d[m.key]=[]);
+     if(!a2.some(function(x){return x&&String(x.id)===String(id)}))a2.splice(Math.min(idx,a2.length),0,item);
+     audit(d,'undo-'+act,id,name);doSave();doRender();doToast('Restored.')}catch(err){doToast('Could not restore. Please refresh.')}
+   });
+  }catch(err){doToast('Could not '+m.verb.toLowerCase()+' this '+m.label+'. Please try again.')}
+ });
+},true);
+function scrub(renderIfChanged){
+ var d=db();if(!d||!d.tomb)return;
+ var changed=false;
+ Object.keys(MAP).forEach(function(act){var key=MAP[act].key,tb=(d.tomb&&d.tomb[key])||[];
+  if(!tb.length||!Array.isArray(d[key]))return;
+  var before=d[key].length;
+  d[key]=d[key].filter(function(x){return !(x&&tb.indexOf(String(x.id))>=0)});
+  if(d[key].length!==before)changed=true;});
+ if(changed){doSave();if(renderIfChanged!==false)doRender()}
+}
+var upcomingLabels={};
+function upcoming(){
+ try{
+  var r=role();if(r&&r!=='admin'&&r!=='developer')return;
+  var root=document.querySelector('main')||document.getElementById('app')||document.body;if(!root)return;
+  var found=[];
+  root.querySelectorAll('div,section,li,tr,article').forEach(function(el){
+   if(el.closest('.fx18-upcoming')||el.hasAttribute('data-fx18-hidden'))return;
+   var txt=(el.textContent||'').replace(/\s+/g,' ').trim();
+   if(!/coming next|not added yet/i.test(txt))return;
+   if(txt.length>220)return;
+   if(el.querySelectorAll('button,[data-act]').length>2)return;
+   found.push(el);
+  });
+  found=found.filter(function(el){return !found.some(function(o){return o!==el&&el.contains(o)})});
+  found.forEach(function(el){
+   var head=el.querySelector('h1,h2,h3,h4,b,strong');
+   var label=head?(head.textContent||'').trim():'';
+   if(!label||/coming next|not added/i.test(label))label=(el.textContent||'').replace(/coming next|not added yet/gi,'').replace(/\s+/g,' ').trim();
+   label=label.slice(0,60);
+   if(label)upcomingLabels[label]=true;
+   el.setAttribute('data-fx18-hidden','1');el.style.display='none';
+  });
+  var labels=Object.keys(upcomingLabels);
+  var box=root.querySelector('.fx18-upcoming');
+  if(!labels.length){if(box)box.remove();return}
+  if(!box){box=document.createElement('details');box.className='fx18-upcoming';root.appendChild(box)}
+  else if(box.parentNode!==root||root.lastElementChild!==box)root.appendChild(box);
+  var html='<summary>Upcoming</summary><ul>'+labels.map(function(l){return '<li>'+esc(l)+'</li>'}).join('')+'</ul>';
+  if(box.dataset.sig!==html){var wasOpen=box.open;box.innerHTML=html;box.dataset.sig=html;box.open=wasOpen}
+ }catch(e){}
+}
+function tick(){scrub(true);upcoming()}
+setInterval(tick,1200);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick);else tick();
+})();
