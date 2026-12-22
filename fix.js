@@ -275,7 +275,7 @@ var css=document.createElement('style');css.textContent=
 '.fx18-upcoming ul{margin:8px 0 4px;padding-left:20px;line-height:1.7;opacity:.85}'+ 
 '[data-act=delnotice],[data-act=delmat],[data-act=delon]{position:relative;z-index:2;pointer-events:auto;min-height:36px}'+ 
 '@media (prefers-color-scheme:dark){.fx18-card{background:#1c2130;color:#eef1f8}.fx18-row button{background:#262c3f;color:#eef1f8;border-color:#3a4258}.fx18-row button.fx18-yes{background:#c62828;color:#fff}}'+ 
-'body.dark .fx18-card,body[data-theme=dark] .fx18-card{background:#1c2130;color:#eef1f8}';
+'html[data-theme=dark] .fx18-card{background:#1c2130;color:#eef1f8}';
 document.head.appendChild(css);
 function confirmBox(title,body,verb,cb){
  var old=document.querySelector('.fx18-back');if(old)old.remove();
