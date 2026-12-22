@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><pre id=o>loading</pre><script>
+(async()=>{try{let p=new URLSearchParams(location.search),f=p.get('f')||'index.html',q=p.get('q')||'announcement',c=+p.get('c')||350,m=+p.get('m')||60;
+let t=await(await fetch(f+'?x='+Date.now())).text();let out='FILE '+f+' len='+t.length+' q='+q+'\n';
+if(q=='__funcs'){let s=new Set();for(let x of t.matchAll(/(?:function\s+|window\.)([A-Za-z_$][\w$]*)/g))s.add(x[1]);out+=[...s].join('\n')}
+else if(q=='__onclick'){let s=new Set();for(let x of t.matchAll(/on\w+\s*=\s*["']([^"']{0,160})/g))s.add(x[1]);out+=[...s].join('\n')}
+else{let r=new RegExp(q,'gi'),x,i=0;while((x=r.exec(t))&&i<m){out+='\n---'+(++i)+' @'+x.index+'---\n'+t.slice(Math.max(0,x.index-c),x.index+c)+'\n';if(x.index==r.lastIndex)r.lastIndex++}out+='\nTOTAL_SHOWN '+i}
+document.getElementById('o').textContent=out}catch(e){document.getElementById('o').textContent='ERR '+e}})();
+</script>
