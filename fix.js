@@ -290,12 +290,12 @@ function confirmBox(title,body,verb,cb){
  back.querySelector('.fx18-yes').onclick=function(){close(true)};
  var no=back.querySelector('.fx18-no');if(no&&no.focus)no.focus();
 }
-function undoBar(msg,restore){
+function undoBar(msg,restore,expire){
  var old=document.querySelector('.fx18-undo-bar');if(old)old.remove();
  var bar=document.createElement('div');bar.className='fx18-undo-bar';
  bar.innerHTML='<span>'+esc(msg)+'</span><button type="button" class="fx18-undo">Undo</button>';
  document.body.appendChild(bar);
- var done=false,timer=setTimeout(function(){if(!done){done=true;bar.remove()}},12000);
+ var done=false,timer=setTimeout(function(){if(!done){done=true;bar.remove();if(expire)expire()}},12000);
  bar.querySelector('.fx18-undo').onclick=function(){if(done)return;done=true;clearTimeout(timer);bar.remove();restore()};
 }
 function audit(d,act,id,title){
@@ -326,8 +326,7 @@ window.addEventListener('click',function(e){
     try{var t2=tomb(d,m.key),ti=t2.indexOf(String(id));if(ti>=0)t2.splice(ti,1);
      var a2=Array.isArray(d[m.key])?d[m.key]:(d[m.key]=[]);
      if(!a2.some(function(x){return x&&String(x.id)===String(id)}))a2.splice(Math.min(idx,a2.length),0,item);
-     audit(d,'undo-'+act,id,name);doSave();doRender();doToast('Restored.')}catch(err){doToast('Could not restore. Please refresh.')}
-   });
+     audit(d,'undo-'+act,id,name);doSave();doRender();doToast('Restored.')}catch(err){doToast('Could not restore. Please refresh.')}},function(){try{if(item.fid&&typeof delChunks==='function')delChunks(item.fid)}catch(e){}});
   }catch(err){doToast('Could not '+m.verb.toLowerCase()+' this '+m.label+'. Please try again.')}
  });
 },true);
