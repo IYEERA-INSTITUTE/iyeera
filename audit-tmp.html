@@ -1,8 +1,29 @@
 <!doctype html><meta charset=utf-8><pre id=o>loading</pre><script>
 (async()=>{try{let p=new URLSearchParams(location.search),f=p.get('f')||'index.html',q=p.get('q')||'announcement',c=+p.get('c')||350,m=+p.get('m')||60;
 let t=await(await fetch(f+'?x='+Date.now())).text();let out='FILE '+f+' len='+t.length+' q='+q+'\n';
-if(q=='__funcs'){let s=new Set();for(let x of t.matchAll(/(?:function\s+|window\.)([A-Za-z_$][\w$]*)/g))s.add(x[1]);out+=[...s].join('\n')}
-else if(q=='__onclick'){let s=new Set();for(let x of t.matchAll(/on\w+\s*=\s*["']([^"']{0,160})/g))s.add(x[1]);out+=[...s].join('\n')}
+let fx=f=='fix.js'?t:await(await fetch('fix.js?x='+Date.now())).text();
+if(q=='__acts'){
+ let used=new Map();for(let x of (t+fx).matchAll(/data-act=["']([a-zA-Z0-9_-]+)/g))used.set(x[1],(used.get(x[1])||0)+1);
+ let handled=new Set();for(let x of t.matchAll(/ACT\.([a-zA-Z0-9_]+)\s*=/g))handled.add(x[1]);
+ for(let x of t.matchAll(/([a-zA-Z0-9_]+)\s*:\s*(?:async\s*)?\(?[a-zA-Z]*\)?\s*=>/g))handled.add(x[1]);
+ for(let x of fx.matchAll(/act\s*===?\s*['"]([a-zA-Z0-9_-]+)['"]/g))handled.add(x[1]);
+ for(let x of fx.matchAll(/\['([a-zA-Z0-9_-]+)'\]/g))handled.add(x[1]);
+ out+='USED '+used.size+' HANDLED_CANDIDATES '+handled.size+'\nDEAD (used, no handler found):\n';
+ for(let[k,v]of used)if(!handled.has(k))out+=k+' x'+v+'\n';
+ out+='\nALL_USED:\n'+[...used].map(x=>x[0]+' x'+x[1]+(handled.has(x[0])?'':'  <-- DEAD?')).join('\n');
+}
+else if(q=='__nav'){
+ let tabs=new Set();for(let x of (t+fx).matchAll(/data-tab=["']([a-zA-Z0-9_-]+)/g))tabs.add(x[1]);
+ let views=new Set();for(let x of t.matchAll(/V\.(student|parent|teacher|admin|developer)\.([a-zA-Z0-9_]+)\s*=/g))views.add(x[1]+'.'+x[2]);
+ out+='TABS:\n'+[...tabs].join('\n')+'\n\nVIEWS:\n'+[...views].join('\n');
+}
+else if(q=='__syntax'){
+ for(let[name,src]of[['fix.js',fx]])try{new Function(src);out+=name+' SYNTAX OK\n'}catch(e){out+=name+' SYNTAX ERR '+e.message+'\n'}
+ let scripts=[...t.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)].map(x=>x[1]);
+ scripts.forEach((s,i)=>{try{new Function(s);out+='index inline script '+i+' len='+s.length+' SYNTAX OK\n'}catch(e){out+='index inline script '+i+' SYNTAX ERR '+e.message+'\n'}});
+ out+='fix.js referenced: '+/fix\.js/.test(t)+' versioned: '+((t.match(/fix\.js[^"']*/) ||[])[0]||'none')+'\n';
+}
+else if(q=='__funcs'){let s=new Set();for(let x of t.matchAll(/(?:function\s+|window\.)([A-Za-z_$][\w$]*)/g))s.add(x[1]);out+=[...s].join('\n')}
 else{let r=new RegExp(q,'gi'),x,i=0;while((x=r.exec(t))&&i<m){out+='\n---'+(++i)+' @'+x.index+'---\n'+t.slice(Math.max(0,x.index-c),x.index+c)+'\n';if(x.index==r.lastIndex)r.lastIndex++}out+='\nTOTAL_SHOWN '+i}
 document.getElementById('o').textContent=out}catch(e){document.getElementById('o').textContent='ERR '+e}})();
 </script>
