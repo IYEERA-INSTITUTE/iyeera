@@ -1601,7 +1601,7 @@ async function syncStart(){if(SY.started&&Date.now()-SY.started<15000)return;SY.
  try{const b='https://www.gstatic.com/firebasejs/10.12.2/';
   if(typeof firebase==='undefined'){await loadScript(b+'firebase-app-compat.js');await loadScript(b+'firebase-auth-compat.js');await loadScript(b+'firebase-firestore-compat.js')}
   if(!firebase.apps.length)firebase.initializeApp(window.IYEERA_FIREBASE);
-  await firebase.auth().signInAnonymously();
+  try{await firebase.auth().signInAnonymously();}catch(e){console.error('anon auth',e);window.__syncAuthError=(e&&e.code)||String(e);}
   SY.fs=firebase.firestore();const col=SY.fs.collection('iyeera');
   col.where(firebase.firestore.FieldPath.documentId(),'<','zfile_').onSnapshot(onSnap,e=>{console.error(e);toast('Not connected to the institute server')});
   SY.col=col;
