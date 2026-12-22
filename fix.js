@@ -376,3 +376,16 @@ function tick(){scrub(true);upcoming()}
 setInterval(tick,1200);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick);else tick();
 })();
+/* v21 Material card: Remove only removes (v18 confirm/undo for delmat), Open only opens. A Remove tap also opened the material: the open fired on pointer/touch/mouse down, Remove was nested inside Open, or a stretched Open overlay covered Remove. Fix all three; login/password untouched. */
+(function(){if(window.__matFix)return;window.__matFix=1;var R='[data-act="delmat"],[data-act="removemat"],[data-act="delmaterial"],[data-act="removematerial"]',O='[data-act="openmat"],[data-act="openmaterial"],[data-act="viewmat"]';
+function lab(e){return(((e.getAttribute('aria-label')||'')+' '+(e.textContent||'')).trim())}
+function rm(t){if(!t||!t.closest)return null;var h=t.closest(R);if(h)return h;var b=t.closest('button,a,[role="button"],[data-act]');if(b&&/^(remove|delete)(\s+material)?$/i.test(lab(b))){var c=b.closest('[class*="card" i],li,article,section,div');if(c&&(c.querySelector(O)||/\bopen\b/i.test(c.textContent||'')))return b}return null}
+['pointerdown','touchstart','mousedown'].forEach(function(x){window.addEventListener(x,function(e){if(rm(e.target))e.stopPropagation()},{capture:true,passive:true})});
+window.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&rm(e.target))e.stopPropagation()},true);
+window.addEventListener('click',function(e){var b=rm(e.target);if(!b)return;e.stopPropagation();if(b.getAttribute('data-act')==='delmat')return;e.preventDefault();e.stopImmediatePropagation();if(!confirm('Remove this material?'))return;var c=b.closest('[class*="card" i],li,article')||b.parentElement;if(!c)return;var d=c.style.display;c.style.display='none';var t=document.createElement('div');t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:99999;background:#111827;color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:16px;font:14px system-ui';t.innerHTML='<span>Material removed</span>';var u=document.createElement('button');u.type='button';u.textContent='Undo';u.style.cssText='background:none;border:0;color:#7dd3fc;font-weight:700;cursor:pointer;font:inherit';u.onclick=function(){c.style.display=d;t.remove()};t.appendChild(u);document.body.appendChild(t);setTimeout(function(){t.remove()},8000)},true);
+var s=document.createElement('style');s.textContent='[data-iyeera-remove]{position:relative!important;z-index:6!important;pointer-events:auto!important}';(document.head||document.documentElement).appendChild(s);
+function isOpen(e){return (e.matches&&e.matches(O))||(/^(A|BUTTON)$/.test(e.tagName)&&/^open(\s+material)?$/i.test(lab(e)))}
+function scan(){document.querySelectorAll(R+',button,a,[role="button"]').forEach(function(el){if(rm(el)!==el)return;el.setAttribute('data-iyeera-remove','1');var p=el.parentElement;while(p&&p!==document.body){if(isOpen(p)&&p.parentElement){p.parentElement.insertBefore(el,p.nextSibling);break}p=p.parentElement}})}
+var q=false;function queue(){if(q)return;q=true;setTimeout(function(){q=false;scan()},50)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',scan);else scan();
+new MutationObserver(queue).observe(document.documentElement,{childList:true,subtree:true});})();
