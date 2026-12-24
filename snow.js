@@ -112,7 +112,7 @@ fx.quadraticCurveTo(st.x,st.y,st.x,st.y-st.r);fx.fill();fx.restore();});
 flakes.forEach(function(f,i){
 f.y+=f.vy*dt;f.ph+=dt*1.4;var x=f.x+Math.sin(f.ph)*f.sw*.35;
 if(f.y>H+14)flakes[i]=newFlake(false);
-fx.globalAlpha=.45+f.z*.55;var sz=f.s*2.6;
+fx.globalAlpha=.6+f.z*.4;var sz=f.s*3.4;
 fx.drawImage(f.cl?clumps[i%4]:grain,x-sz/2,f.y-sz/2,sz,sz);});
 fx.globalAlpha=1;
 surfaces().forEach(function(s){var b=bankFor(s);growBank(s,b,dt,t);drawBank(s,b);});
