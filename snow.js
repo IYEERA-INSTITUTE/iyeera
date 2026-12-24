@@ -47,24 +47,24 @@ stars=[];for(var j=0;j<7;j++)stars.push({x:Math.random()*W,y:Math.random()*H*.6,
 }
 function newFlake(anyY){var z=Math.pow(Math.random(),1.7);
 return{x:Math.random()*W,y:anyY?Math.random()*H:-12,z:z,s:2+z*5,vy:(22+z*55)*(reduced?.6:1),ph:Math.random()*7,sw:8+z*22,cl:Math.random()<.16};}
-function surfaces(){
+function surf(el,key,max){var r=el.getBoundingClientRect(),rad=parseFloat(getComputedStyle(el).borderTopLeftRadius)||16,inset=rad*.55+5;return{key:key,r:r,rad:rad,inset:inset,x0:r.left+inset,x1:r.right-inset,max:max};}function surfaces(){
 var out=[],lc=document.querySelector('.lcard'),tb=document.querySelector('.tabs');
-if(lc){var r=lc.getBoundingClientRect();if(r.width>80&&r.bottom>0&&r.top<H)out.push({key:'login',r:r,max:17});}
-else if(tb){var t=tb.getBoundingClientRect();if(t.width>80&&t.height>20)out.push({key:'tabs',r:t,max:13});}
+if(lc){var r=lc.getBoundingClientRect();if(r.width>80&&r.bottom>0&&r.top<H){out.push(surf(lc,'login',15));var btns=lc.querySelectorAll('button');for(var i=0;i<btns.length;i++)if((btns[i].textContent||'').trim()==='Log in'&&btns[i].getBoundingClientRect().width>80)out.push(surf(btns[i],'loginBtn',9));}}
+else if(tb){var t=tb.getBoundingClientRect();if(t.width>80&&t.height>20)out.push(surf(tb,'tabs',11));}
 return out;}
 function bankFor(s){
-var n=Math.max(2,Math.ceil(s.r.width/CELL)),b=banks[s.key];
-if(!b||b.h.length!==n){var h=[];for(var i=0;i<n;i++)h.push(s.max*.55*(0.75+0.25*Math.sin(i*.35+s.max)));
+var n=Math.max(2,Math.ceil((s.x1-s.x0)/CELL)),b=banks[s.key];
+if(!b||b.h.length!==n){var h=[];for(var i=0;i<n;i++)h.push(s.max*.62*(0.88+0.12*Math.sin(i*.16+s.max)));
 b=banks[s.key]={h:h,cool:0};}
 return b;}
 function growBank(s,b,dt,t){
 if(t<b.cool)return;
-for(var i=0;i<b.h.length;i++){var cap=s.max*(0.8+0.2*Math.sin(i*.3+t*.0002));
+for(var i=0;i<b.h.length;i++){var cap=s.max*(0.88+0.12*Math.sin(i*.16+t*.00015));
 if(b.h[i]<cap)b.h[i]=Math.min(cap,b.h[i]+dt*.55);}
 for(var j=1;j<b.h.length;j++){var d=b.h[j]-b.h[j-1];
 if(Math.abs(d)>2.4){var m=(b.h[j]+b.h[j-1])/2;b.h[j]=m+d*.25;b.h[j-1]=m-d*.25;}}}
 function drawBank(s,b){
-var r=s.r;if(!b.h.some(function(v){return v>.4;}))return;
+var r=s.r,n=b.h.length;if(!b.h.some(function(v){return v>.4;}))return;var pts=[],wdt=s.x1-s.x0;for(var i=0;i<n;i++){var x=s.x0+i*CELL,t=n>1?i/(n-1):0,e=Math.min(1,Math.min(t,1-t)*wdt/64);e=e*e*(3-2*e);var dEnd=s.inset+Math.min(x-s.x0,s.x1-x),base=r.top;if(dEnd<s.rad)base=r.top+s.rad-Math.sqrt(Math.max(0,s.rad*s.rad-(s.rad-dEnd)*(s.rad-dEnd)));pts.push({x:x,base:base,y:base-b.h[i]*e});}bx.save();bx.shadowColor='rgba(95,115,150,.35)';bx.shadowBlur=5;bx.shadowOffsetY=1;var gr=bx.createLinearGradient(0,r.top-s.max-3,0,r.top+3);gr.addColorStop(0,'#ffffff');gr.addColorStop(.65,'#f2f7fc');gr.addColorStop(1,'#d9e4f0');bx.fillStyle=gr;bx.beginPath();bx.moveTo(pts[0].x,pts[0].base+2);bx.lineTo(pts[0].x,pts[0].y);for(var j=1;j<n-1;j++){var mx=(pts[j].x+pts[j+1].x)/2,my=(pts[j].y+pts[j+1].y)/2;bx.quadraticCurveTo(pts[j].x,pts[j].y,mx,my);}bx.lineTo(pts[n-1].x,pts[n-1].y);bx.lineTo(pts[n-1].x,pts[n-1].base+2);for(var k=n-1;k>=0;k--)bx.lineTo(pts[k].x,pts[k].base+2);bx.closePath();bx.fill();bx.restore();bx.save();bx.strokeStyle='rgba(150,170,198,.35)';bx.lineWidth=1;bx.beginPath();bx.moveTo(pts[0].x,pts[0].base+1.5);for(var m=1;m<n;m++)bx.lineTo(pts[m].x,pts[m].base+1.5);bx.stroke();bx.restore();if(false){
 bx.save();bx.shadowColor='rgba(95,115,150,.38)';bx.shadowBlur=6;bx.shadowOffsetY=1;
 var gr=bx.createLinearGradient(0,r.top-s.max-4,0,r.top+4);
 gr.addColorStop(0,'#ffffff');gr.addColorStop(.7,'#f4f8fd');gr.addColorStop(1,'#dde7f3');
@@ -83,9 +83,9 @@ if(splash.length>140)splash.splice(0,splash.length-140);}
 function wipeAt(x,y){
 var hit=false;
 surfaces().forEach(function(s){var r=s.r;
-if(x<r.left-30||x>r.right+30||y<r.top-s.max-26||y>r.top+16)return;
+if(x<s.x0-24||x>s.x1+24||y<r.top-s.max-26||y>r.top+16)return;
 var b=bankFor(s),brush=clamp(W*.09,34,52),removed=0;
-for(var i=0;i<b.h.length;i++){var cx=r.left+i*CELL,d=Math.abs(cx-x)/brush;
+for(var i=0;i<b.h.length;i++){var cx=s.x0+i*CELL,d=Math.abs(cx-x)/brush;
 if(d<1){var cut=b.h[i]*Math.min(1,(1-d)*2);removed+=cut;b.h[i]=Math.max(0,b.h[i]-cut);}}
 if(removed>.5){hit=true;b.cool=performance.now()+1800;splashAt(x,Math.min(y,r.top-2),7);}});
 return hit;}
