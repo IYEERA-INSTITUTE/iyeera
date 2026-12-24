@@ -896,6 +896,72 @@ const isAdmin=()=>UI.role==='admin'||UI.role==='developer';
 const safeName=x=>String(x).replace(/[^A-Za-z0-9-]+/g,'-').replace(/^-+|-+$/g,'');
 function downloadJson(name,obj){const b=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
 function backupName(b){const o=b.kind==='student'?b.student:b.teacher;return `IYEERA-backup-${b.kind}-${o.id}-${safeName(o.name)}-${TODAY}.json`}
+/*BK-START*/
+const BK_ARRAY_KEYS={students:r=>r&&r.id,teachers:r=>r&&r.id,admins:r=>r&&r.id,devs:r=>r&&r.id,archive:r=>r&&(r.id||[r.kind,r.name,r.at].join('|')),materials:r=>r&&r.id,tests:r=>r&&r.id,online:r=>r&&r.id,notices:r=>r&&(r.id||[r.at,r.by,r.title].join('|')),feedback:r=>r&&(r.id||[r.at,r.by,r.text].join('|')),attendance:r=>r&&[r.date,r.cls,r.subject,r.tid||''].join('|'),logs:r=>r&&[r.date,r.cls,r.subject,r.tid||''].join('|'),timetable:r=>r&&[r.dow,r.time,r.cls,r.subject,r.tid||''].join('|'),audit:r=>r&&[r.ts,r.who,r.text].join('|')};
+const BK_KNOWN=['students','teachers','admins','devs','archive','materials','tests','online','notices','feedback','attendance','logs','timetable','audit','marks','plans','progress','cfg','look','inst','mods','subjects'];
+function bkClone(o){return JSON.parse(JSON.stringify(o))}
+function bkPlain(o){return o&&typeof o==='object'&&!Array.isArray(o)}
+function bkStat(st,col,kind,n){st[kind]+=n||1;if(!st.per[col])st.per[col]={added:0,skipped:0,updated:0};st.per[col][kind]+=n||1}
+function bkFillMissing(cur,src,st,col){for(const k of Object.keys(src)){if(!(k in cur)){cur[k]=bkClone(src[k]);bkStat(st,col,'added')}else if(bkPlain(cur[k])&&bkPlain(src[k]))bkFillMissing(cur[k],src[k],st,col);else if(JSON.stringify(cur[k])===JSON.stringify(src[k]))bkStat(st,col,'skipped');else{bkStat(st,col,'skipped');st.conflicts++}}}
+function bkMergeArray(cur,src,col,st){const keyFn=BK_ARRAY_KEYS[col]||(r=>r&&r.id);const byKey=new Map();cur.forEach(r=>{const k=keyFn(r);if(k!=null&&k!=='')byKey.set(String(k),r)});const seen=new Set(cur.map(r=>JSON.stringify(r)));
+ for(const r of src){const k=keyFn(r);const ks=k==null||k===''?null:String(k);
+  if(ks&&byKey.has(ks)){const ex=byKey.get(ks);let changed=false;
+   if(col==='attendance'&&bkPlain(r.marks)){if(!bkPlain(ex.marks))ex.marks={};for(const sid of Object.keys(r.marks))if(!(sid in ex.marks)){ex.marks[sid]=r.marks[sid];changed=true}}
+   if(changed)bkStat(st,col,'updated');else{bkStat(st,col,'skipped');if(JSON.stringify(ex)!==JSON.stringify(r))st.conflicts++}continue}
+  if(!ks&&seen.has(JSON.stringify(r))){bkStat(st,col,'skipped');continue}
+  const c=bkClone(r);cur.push(c);seen.add(JSON.stringify(c));if(ks)byKey.set(ks,c);bkStat(st,col,'added')}}
+function bkMergePlans(cur,src,st){for(const k of Object.keys(src)){const p=src[k];if(!(k in cur)){cur[k]=bkClone(p);bkStat(st,'plans','added');continue}const ex=cur[k];let changed=false;
+ if(bkPlain(ex)&&bkPlain(p)&&Array.isArray(p.topics)){if(!Array.isArray(ex.topics))ex.topics=[];const have=new Set(ex.topics.map(t=>t&&t.t));for(const t of p.topics)if(t&&!have.has(t.t)){ex.topics.push(bkClone(t));have.add(t.t);changed=true}}
+ if(changed)bkStat(st,'plans','updated');else{bkStat(st,'plans','skipped');if(JSON.stringify(ex)!==JSON.stringify(p))st.conflicts++}}}
+function mergeBackupData(cur,src){const st={added:0,skipped:0,updated:0,conflicts:0,per:{}};
+ for(const col of Object.keys(src)){if(col==='v')continue;const val=src[col];
+  if(col==='subjects'&&Array.isArray(val)){if(!Array.isArray(cur.subjects))cur.subjects=[];for(const s of val){if(cur.subjects.includes(s))bkStat(st,col,'skipped');else{cur.subjects.push(s);bkStat(st,col,'added')}}continue}
+  if(Array.isArray(val)){if(!Array.isArray(cur[col]))cur[col]=[];bkMergeArray(cur[col],val,col,st);continue}
+  if(col==='plans'&&bkPlain(val)){if(!bkPlain(cur.plans))cur.plans={};bkMergePlans(cur.plans,val,st);continue}
+  if(bkPlain(val)){if(!bkPlain(cur[col])){if(col in cur){bkStat(st,col,'skipped');st.conflicts++;continue}cur[col]={}}bkFillMissing(cur[col],val,st,col);continue}
+  if(!(col in cur)){cur[col]=val;bkStat(st,col,'added')}else{bkStat(st,col,'skipped');if(cur[col]!==val)st.conflicts++}}
+ return st}
+function validateBackupFile(obj){if(!bkPlain(obj))throw new Error('Not a backup file');
+ if(obj.kind==='student'||obj.kind==='teacher')throw new Error('This is a per-person backup. Restore it from Admin, Backups.');
+ const data=bkPlain(obj.data)?obj.data:obj;
+ if(!bkPlain(data))throw new Error('Backup data missing');
+ const present=BK_KNOWN.filter(k=>k in data);
+ if(present.length<2)throw new Error('No IYEERA collections found in this file');
+ for(const k of present){const v=data[k];const wantArray=k in BK_ARRAY_KEYS||k==='subjects';
+  if(wantArray&&!Array.isArray(v))throw new Error('Collection '+k+' is not a list');
+  if(!wantArray&&!bkPlain(v))throw new Error('Collection '+k+' is not an object')}
+ return{data,meta:bkPlain(obj.meta)?obj.meta:null}}
+/*BK-END*/
+function bkStripPlain(o){if(Array.isArray(o))return o.map(bkStripPlain);if(bkPlain(o)){const c={};for(const k of Object.keys(o)){if(k==='pass'||k==='password')continue;c[k]=bkStripPlain(o[k])}return c}return o}
+function bkCounts(d){const c={};for(const k of Object.keys(d)){const v=d[k];if(Array.isArray(v))c[k]=v.length;else if(bkPlain(v))c[k]=Object.keys(v).length}return c}
+async function downloadFullBackup(){if(UI.role!=='developer'){toast('Developer only');return}let source='current synced in-memory data';
+ try{if(typeof ensureServer==='function')await Promise.race([ensureServer(),new Promise(r=>setTimeout(r,6000))]);
+  if(typeof SY!=='undefined'&&SY.ready&&SY.col){const snap=await SY.col.get();onSnap(snap);source='freshly refreshed from server'} }catch(e){}
+ const now=new Date();const pad=n=>String(n).padStart(2,'0');
+ const stamp=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate())+'-'+pad(now.getHours())+pad(now.getMinutes());
+ const data=bkStripPlain(bkClone(DB));
+ const file={app:'IYEERA',kind:'full-backup',version:DB.v||1,exportedAt:now.toISOString(),source,counts:bkCounts(data),meta:{app:'IYEERA',kind:'full-backup',version:DB.v||1,exportedAt:now.toISOString(),source,counts:bkCounts(data)},data};
+ downloadJson('IYEERA-full-backup-'+stamp+'.json',file);
+ toast('Backup file downloaded ('+source+'). Keep it private.');}
+function bkEsc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function bkPreviewHtml(st,meta){const rows=Object.keys(st.per).sort().map(c=>{const p=st.per[c];return '<tr><td>'+bkEsc(c)+'</td><td>'+p.added+'</td><td>'+p.updated+'</td><td>'+p.skipped+'</td></tr>'}).join('');
+ return '<p><b>Merge preview</b>'+(meta&&meta.exportedAt?' — backup exported '+bkEsc(meta.exportedAt):' — older backup format, no export date')+'</p>'
+ +'<p>New records to add: <b>'+st.added+'</b> · Existing records to fill in (missing marks/topics only): <b>'+st.updated+'</b> · Duplicates/conflicts skipped, current data kept: <b>'+st.skipped+'</b> (of which differing conflicts: '+st.conflicts+'). Nothing will be deleted or overwritten. Settings and institute info only fill missing values.</p>'
+ +(rows?'<table style="width:100%;text-align:left"><tr><th>Collection</th><th>New</th><th>Filled in</th><th>Skipped</th></tr>'+rows+'</table>':'')
+ +'<div class="row"><button class="btn" data-act="bkmergeapply">Confirm merge</button><button class="btn ghost" data-act="bkmergecancel">Cancel</button></div>'}
+document.addEventListener('change',async e=>{const f=e.target;if(!f||f.id!=='bkfile')return;const file=f.files&&f.files[0];f.value='';if(!file)return;
+ const box=document.getElementById('bkprev');
+ try{const obj=JSON.parse(await file.text());const v=validateBackupFile(obj);
+  const trial=bkClone(DB);const st=mergeBackupData(trial,v.data);
+  window.__bkPending={data:v.data,meta:v.meta};
+  if(box)box.innerHTML=bkPreviewHtml(st,v.meta);
+  toast('Backup checked. Review the merge preview, then confirm.');
+ }catch(err){window.__bkPending=null;if(box)box.innerHTML='<p class="bad">Invalid backup file: '+bkEsc(err.message||err)+'. Nothing was changed.</p>';toast('Invalid backup file — nothing changed')}});
+function applyPendingMerge(){if(UI.role!=='developer'){toast('Developer only');return}const p=window.__bkPending;if(!p){toast('Choose a backup file first');return}
+ const st=mergeBackupData(DB,p.data);window.__bkPending=null;
+ audit(UI.user&&UI.user.id,'Full backup merge restore: '+st.added+' added, '+st.updated+' filled in, '+st.skipped+' skipped');
+ save();render();toast('Merge complete: '+st.added+' new, '+st.updated+' filled in, '+st.skipped+' skipped. Nothing deleted.');}
+
 function buildStudentBackup(id){const s=stu(id);
  return{app:'IYEERA',kind:'student',format:1,created:new Date().toISOString(),by:UI.user.id,
   note:'Full backup of one student. Restore it from Admin, Backups.',
@@ -1082,8 +1148,7 @@ V.developer.audit=()=>head('Audit log','Who changed what and when.')+`<section c
 V.developer.data=()=>{let size=0;try{size=Math.round((localStorage.getItem(KEY)||'').length/1024)}catch(e){}
  return head('Data and backup')+`<div class="tiles"><div class="tile"><b>${DB.students.length}</b><span>Students</span></div><div class="tile"><b>${DB.teachers.length}</b><span>Teachers</span></div><div class="tile"><b>${DB.attendance.length}</b><span>Attendance records</span></div><div class="tile"><b>${size} KB</b><span>Stored in this browser</span></div></div>
  <div class="note">This build keeps all data in the browser it runs in. Records are not shared between devices until the app is connected to a server database.</div>
- <div class="grid"><section class="card"><h3>Back up</h3><p class="sm sub">Copies every record as JSON text. Keep it somewhere safe.</p><button class="btn" data-act="backup">Copy backup</button></section>
- <section class="card"><h3>Restore</h3><label class="f">Paste a backup<textarea id="rest" placeholder="Paste backup JSON here"></textarea></label><button class="btn line" data-act="restore">Restore from backup</button></section>
+ <div class="grid"><section class="card"><h3>Data & backup</h3><p class="muted">Download a full backup file (JSON, with date/time and counts) of the current server-synced data. Before downloading, the app refreshes from the server when sync is ready. <b>Keep the file private and store it safely</b> - it contains institute records and existing password hashes (no plain passwords).</p><div class="row"><button class="btn" data-act="backup">Download backup file</button></div><p class="muted" style="margin-top:12px">Restore by <b>intelligent merge</b>: choose a backup file, review the preview counts, then confirm. New records are added, duplicates and conflicts are skipped (current data is kept), missing marks/topics are filled in, and nothing is deleted or overwritten. Settings and institute info only fill missing values. Restoring the same file twice will not duplicate records.</p><div class="row"><button class="btn ghost" data-act="restore">Upload backup file to merge</button><input type="file" id="bkfile" accept=".json,application/json" hidden></div><div id="bkprev" style="margin-top:10px"></div></section>
  <section class="card"><h3>Reset to sample data</h3><p class="sm sub">${SYNC.on?'Removes ALL institute data on EVERY device and starts empty.':'Removes everything entered here and loads the sample institute again.'}</p><button class="btn ${UI.confirm==='reset'?'bad':'line'}" data-act="reset">${UI.confirm==='reset'?'Click again to confirm':'Reset sample data'}</button></section>${clearCard()}</div>`};
 V.admin.admins=()=>head('Admin accounts','Add admins and reset admin passwords. Keep at least two admin accounts so one can always reset the other.')+`<div><button class="btn" data-act="addadmin">Add admin</button></div><section class="card"><div class="tw"><table><thead><tr><th>ID</th><th>Name</th><th></th></tr></thead><tbody>${DB.admins.map(a=>`<tr><td class="mono">${a.id}</td><td><b>${esc(a.name)}</b></td><td><button class="btn line sm" data-act="rstadm" style="margin-left:18px" data-v="${a.id}">Reset password</button></td></tr>`).join('')}</tbody></table></div></section>`;
 V.developer.admins=()=>V.developer.settings();
@@ -1358,8 +1423,8 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-act
   if(a==='rststu'){const [id,w]=v.split('|');const s=stu(id);UI.modal={type:'rstpw',kind:w==='P'?'parent':'student',id:id,name:s?s.name:'',role:w==='P'?'Parent':'Student'};renderModal();return}if(a==='rstteach'){const t=teach(v);UI.modal={type:'rstpw',kind:'teacher',id:v,name:t?t.name:'',role:'Teacher'};renderModal();return}if(a==='rstadm'){const ad=(DB.admins||[]).find(x=>x.id===v);UI.modal={type:'rstpw',kind:'admin',id:v,name:ad?ad.name:'',role:'Admin'};renderModal();return}if(a==='rstgen'){const p=newPw();$('#rp1').value=p;$('#rp2').value=p;return}if(a==='genpw'){$('#'+v).value=newPw();return}
   if(a==='resett'){const t=teach(v);const p=await mkAcct(v);t.pw=p.h;t.m=true;audit(UI.user.id,'Reset teacher password for '+v);save();UI.modal={type:'slip',title:'Teacher password reset',rows:[['Teacher',t.name],['ID',v],['Password',p.pw]],copy:`IYEERA teacher login\nID: ${v}\nPassword: ${p.pw}`};renderModal();return}
   /* developer */
- if(a==='backup'){copy(JSON.stringify(DB),'Backup copied. Paste it into a safe note.');return}
- if(a==='restore'){try{const d=JSON.parse($('#rest').value);if(!d||d.v!==1||!Array.isArray(d.students))throw 0;DB=d;audit(UI.user.id,'Restored data from a backup');save();toast('Backup restored');render()}catch(x){toast('That does not look like an IYEERA backup')}return}
+ if(a==='backup'){downloadFullBackup();return} if(a==='bkmergeapply'){applyPendingMerge();return} if(a==='bkmergecancel'){window.__bkPending=null;const p=document.getElementById('bkprev');if(p)p.innerHTML='';toast('Merge cancelled - nothing changed');return}
+ if(a==='restore'){const f=document.getElementById('bkfile');if(f)f.click();return}
  if(a==='reset'){if(UI.confirm!=='reset'){UI.confirm='reset';render();setTimeout(()=>{if(UI.confirm==='reset'){UI.confirm=null;render()}},4000);return}UI.confirm=null;DB=await seed();audit(UI.user.id,'Reset to sample data');save();toast('Sample data restored');render();return}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr.click'))e.target.click();if(e.key==='Escape'&&UI.modal&&UI.modal.type!=='mustchange'){UI.modal=null;renderModal()}});
