@@ -95,7 +95,7 @@ surfaces().forEach(function(s){splashAt(s.r.left+s.r.width/2,s.r.top-4,16);});}
 function placeFall(){
 var login=document.querySelector('.lcard'),bg=document.getElementById('bgfx');
 if(login){if(fall.parentNode!==document.body)document.body.appendChild(fall);fall.style.zIndex='1';}
-else if(bg){if(fall.parentNode!==bg)bg.appendChild(fall);fall.style.zIndex='0';}
+else if(bg&&!bg.hidden){if(fall.parentNode!==bg)bg.appendChild(fall);fall.style.zIndex='3';}
 else{if(fall.parentNode!==document.body)document.body.appendChild(fall);fall.style.zIndex='0';}
 if(bank.parentNode!==document.body)document.body.appendChild(bank);}
 function frame(t){
@@ -153,7 +153,7 @@ if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;}
 else if(enabled)start();});
 var rzT=0;window.addEventListener('resize',function(){
 clearTimeout(rzT);rzT=setTimeout(resize,180);},{passive:true});
-function isDeveloper(){try{return typeof isDev==='function'&&!!isDev();}catch(e){return false;}}
+function isDeveloper(){try{return typeof UI!=='undefined'&&UI.role==='developer';}catch(e){return false;}}
 function syncToggle(){var btn=document.querySelector('#snowToggleCard .snowPill');
 if(btn){btn.setAttribute('aria-checked',enabled?'true':'false');btn.textContent=enabled?'On':'Off';}}
 function injectToggle(){
