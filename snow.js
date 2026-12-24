@@ -75,7 +75,7 @@ for(var k=0;k<b.h.length;k+=3){if(b.h[k]<3)continue;var sz=7+b.h[k]*.9;
 bx.globalAlpha=.85;bx.drawImage(clumps[k%4],r.left+k*CELL-sz/2,r.top-b.h[k]-sz*.55,sz,sz);}
 bx.globalAlpha=1;bx.fillStyle='rgba(255,255,255,.9)';
 for(var p=0;p<b.h.length;p+=2){if(b.h[p]<2)continue;
-bx.fillRect(r.left+p*CELL+((p*37)%3),r.top-b.h[p]+1+((p*53)%4),1.4,1.4);}}
+bx.fillRect(r.left+p*CELL+((p*37)%3),r.top-b.h[p]+1+((p*53)%4),1.4,1.4);}}}
 function splashAt(x,y,n){
 for(var i=0;i<n;i++)splash.push({x:x,y:y,vx:(Math.random()-.5)*130,vy:-30-Math.random()*90,
 s:3+Math.random()*7,life:1,cl:Math.random()<.25});
