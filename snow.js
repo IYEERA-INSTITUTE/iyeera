@@ -199,3 +199,5 @@ try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('
 try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('ibx-nav-btn');if(b)b.remove();var __ibx9=document.createElement('script');__ibx9.src='inbox.js?v=9';document.body.appendChild(__ibx9);},2600);}catch(e){}
 /* Inbox loader v10 */
 try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('ibx-nav-btn');if(b)b.remove();var __ibx10=document.createElement('script');__ibx10.src='inbox.js?v=10';document.body.appendChild(__ibx10);},3200);}catch(e){}
+/* Inbox loader v11 */
+try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('ibx-nav-btn');if(b)b.remove();var __ibx11=document.createElement('script');__ibx11.src='inbox.js?v=11';document.body.appendChild(__ibx11);},3800);}catch(e){}
