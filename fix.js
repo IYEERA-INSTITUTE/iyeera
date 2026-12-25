@@ -397,7 +397,5 @@ function fallback(btn){setTimeout(function(){if(!btn.isConnected)return;if(!/alr
 window.addEventListener('pointerdown',function(e){var b=e.target.closest?e.target.closest('[data-act="delmat"]'):null;if(b)fallback(b)},true);
 window.addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return;var b=e.target.closest?e.target.closest('[data-act="delmat"]'):null;if(b)fallback(b)},true);
 })();
-/* Inbox feature loader (additive; inbox.js does not touch login/sync) */
-try{var __ibx=document.createElement('script');__ibx.src='inbox.js?v=1';document.body.appendChild(__ibx);}catch(e){}
-/* Inbox v4 (cache-bust; replaces v1 loader above) */
-try{setTimeout(function(){window.__iyeeraInbox=0;var __ibx4=document.createElement('script');__ibx4.src='inbox.js?v=4';document.body.appendChild(__ibx4);},800);}catch(e){}
+/* Inbox: single load only (old v1+v4 double-load caused splash glitch) */
+(function(){var s=document.createElement('script');s.src='inbox.js?v=10';s.defer=true;document.head.appendChild(s);})();
