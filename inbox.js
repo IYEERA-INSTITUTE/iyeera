@@ -253,3 +253,9 @@ if(act==='link')return;
 var els=document.querySelectorAll('button');
 for(var i=0;i<els.length;i++){if((els[i].textContent||'').trim()==='Close'){els[i].click();break}}
 },true);
+window.addEventListener('click',function(ev){
+var btn=ev.target&&ev.target.closest?ev.target.closest('[data-ibx-act]'):null;
+if(!btn||btn.getAttribute('data-ibx-act')==='link')return;
+var els=document.querySelectorAll('button');
+for(var i=0;i<els.length;i++){var r=els[i].getBoundingClientRect();if((els[i].textContent||'').trim()==='Close'&&r.width>0&&r.height>0){els[i].click();break}}
+},true);
