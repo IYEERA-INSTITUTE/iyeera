@@ -259,3 +259,21 @@ if(!btn||btn.getAttribute('data-ibx-act')==='link')return;
 var els=document.querySelectorAll('button');
 for(var i=0;i<els.length;i++){var r=els[i].getBoundingClientRect();if((els[i].textContent||'').trim()==='Close'&&r.width>0&&r.height>0){els[i].click();break}}
 },true);
+window.addEventListener('click',function(ev){
+var btn=ev.target&&ev.target.closest?ev.target.closest('[data-ibx-act]'):null;
+if(!btn||btn.getAttribute('data-ibx-act')==='link')return;
+var card=btn.closest('[data-ibx-id]');
+var id=card?card.getAttribute('data-ibx-id'):'';
+if(id.indexOf('rep')>-1||id.indexOf('report')>-1)return;
+var node=btn;
+while(node&&node!==document.body){
+node=node.parentElement;
+if(!node)break;
+var els=node.querySelectorAll?node.querySelectorAll('button'):[];
+for(var i=0;i<els.length;i++){
+if((els[i].textContent||'').trim()==='Close'){
+els[i].click();
+node.style.setProperty('display','none','important');
+return;
+}}}
+},true);
