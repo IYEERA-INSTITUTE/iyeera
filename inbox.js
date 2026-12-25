@@ -241,3 +241,15 @@ else if(type==='class')go(['Online Class','Online Classes','Classes','Sessions']
 },true);
 }catch(e){}
 })();
+/* Close Inbox overlay before card redirect; report card stays safe */
+window.addEventListener('click',function(ev){
+var btn=ev.target&&ev.target.closest?ev.target.closest('[data-ibx-act]'):null;
+if(!btn)return;
+var card=btn.closest('[data-ibx-id]');
+var id=card?card.getAttribute('data-ibx-id'):'';
+if(id.indexOf('rep')>-1||id.indexOf('report')>-1){ev.preventDefault();ev.stopPropagation();return}
+var act=btn.getAttribute('data-ibx-act');
+if(act==='link')return;
+var els=document.querySelectorAll('button');
+for(var i=0;i<els.length;i++){if((els[i].textContent||'').trim()==='Close'){els[i].click();break}}
+},true);
