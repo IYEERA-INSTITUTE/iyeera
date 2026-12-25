@@ -93,3 +93,5 @@ document.getElementById('ibx-notif-allow').addEventListener('click',function(){d
 function tick(){try{listenManual();ensureButton()}catch(e){}}
 setInterval(tick,1200);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick);else tick();
 })();
+/* Fallback button if main tick has not created one */
+setTimeout(function(){try{if(document.getElementById('ibx-nav-btn'))return;var u=null;try{u=UI&&UI.user}catch(e){}if(!u)return;var b=document.createElement('button');b.id='ibx-nav-btn';b.type='button';b.textContent='\u2709 Inbox';b.style.cssText='position:fixed;right:14px;bottom:92px;z-index:99999;border:0;background:#f97316;color:#fff;font-weight:800;font-size:14px;border-radius:99px;padding:12px 18px;box-shadow:0 10px 26px rgba(249,115,22,.4);cursor:pointer';b.onclick=function(){if(window.__ibxOpen)window.__ibxOpen()};document.body.appendChild(b);}catch(e){}},2500);
