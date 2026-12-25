@@ -399,3 +399,5 @@ window.addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')re
 })();
 /* Inbox feature loader (additive; inbox.js does not touch login/sync) */
 try{var __ibx=document.createElement('script');__ibx.src='inbox.js?v=1';document.body.appendChild(__ibx);}catch(e){}
+/* Inbox v4 (cache-bust; replaces v1 loader above) */
+try{setTimeout(function(){window.__iyeeraInbox=0;var __ibx4=document.createElement('script');__ibx4.src='inbox.js?v=4';document.body.appendChild(__ibx4);},800);}catch(e){}
