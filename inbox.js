@@ -93,3 +93,21 @@ setInterval(tick,1200);if(document.readyState==='loading')document.addEventListe
 })();
 /* Logo + standard format fix */
 try{var __ibxSt=document.createElement('style');__ibxSt.textContent='.ibx-head img{width:auto;max-width:130px;height:52px;object-fit:contain}';document.head.appendChild(__ibxSt);setInterval(function(){var seen={};document.querySelectorAll('.ibx-clsbox').forEach(function(c){var v=c.value;var m=v.match(/^(\d{1,2}(?:st|nd|rd|th))$/i);if(m)c.value=m[1].toLowerCase()+' Standard';if(seen[c.value]){var l=c.closest('label');if(l)l.remove()}else seen[c.value]=1})},700);}catch(e){}
+/* Top-right round Inbox button beside ID button, plain, no glow, only after login, with unread count badge */
+try{setInterval(function(){try{
+var u=null;try{u=UI&&UI.user}catch(e){}
+var b=document.getElementById('ibx-nav-btn');
+var acct=document.querySelector('button[aria-label="Account menu"]');
+if(!acct){var btns=document.querySelectorAll('button');for(var i=0;i<btns.length;i++){if(/^IY[A-Z]-\d+$/.test((btns[i].textContent||'').trim())){acct=btns[i];break}}}
+if(!u||!acct){if(b)b.style.display='none';return}
+if(!b)return;
+var about=null,all=document.querySelectorAll('button,a');for(var j=0;j<all.length;j++){if((all[j].textContent||'').trim().toLowerCase()==='about us'){about=all[j];break}}
+var col='#f97316';try{if(about){var bg=getComputedStyle(about).backgroundColor;if(bg&&bg!=='rgba(0, 0, 0, 0)'&&bg!=='transparent')col=bg}}catch(e){}
+var badge=b.querySelector('.ibx-badge');
+if(b.getAttribute('data-ibx-top')!=='1'){b.setAttribute('data-ibx-top','1');b.innerHTML='<span aria-hidden="true" style="font-size:19px;line-height:1">\u2709</span>';if(badge)b.appendChild(badge)}
+var r=acct.getBoundingClientRect();
+acct.style.borderRadius='999px';acct.style.boxShadow='none';
+b.style.cssText='position:fixed;top:'+Math.max(6,r.top+(r.height-40)/2)+'px;right:'+Math.max(6,window.innerWidth-r.left+8)+'px;z-index:900;width:40px;height:40px;border-radius:50%;border:0;background:'+col+';color:#fff;box-shadow:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;margin:0;font-family:inherit';
+var bd=b.querySelector('.ibx-badge');
+if(bd){if(!bd.textContent||bd.textContent==='0'){bd.remove()}else{bd.style.cssText='position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#c2410c;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:none'}}
+}catch(e){}},600);}catch(e){}
