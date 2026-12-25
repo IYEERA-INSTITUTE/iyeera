@@ -397,3 +397,5 @@ function fallback(btn){setTimeout(function(){if(!btn.isConnected)return;if(!/alr
 window.addEventListener('pointerdown',function(e){var b=e.target.closest?e.target.closest('[data-act="delmat"]'):null;if(b)fallback(b)},true);
 window.addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return;var b=e.target.closest?e.target.closest('[data-act="delmat"]'):null;if(b)fallback(b)},true);
 })();
+/* Inbox feature loader (additive; inbox.js does not touch login/sync) */
+try{var __ibx=document.createElement('script');__ibx.src='inbox.js?v=1';document.body.appendChild(__ibx);}catch(e){}
