@@ -141,3 +141,26 @@ if(!u||splashOn){b.style.display='none';return}
 b.style.background='#fff';b.style.color='#f97316';b.style.border='2px solid #f97316';b.style.boxShadow='none';b.style.borderRadius='50%';
 var acct=document.querySelector('button[aria-label="Account menu"]');if(acct){acct.style.background='#fff';acct.style.color='#f97316';acct.style.border='2px solid #f97316';acct.style.boxShadow='none';acct.style.borderRadius='50%'}
 }catch(e){}},120);}catch(e){}
+/* Boss rule: first time inside the installed app on each device, ask notification Allow. Every device, every signed-in role. Login untouched. */
+try{(function(){var KEY='iyeera.notif.deviceAsked.v1';var tries=0;
+function show(){try{
+if(!('Notification' in window))return;
+if(Notification.permission!=='default')return;
+try{if(localStorage.getItem(KEY))return}catch(e){}
+var u=null;try{u=UI&&UI.user}catch(e){}
+if(!u){if(++tries<40)setTimeout(show,1000);return}
+var splash=document.querySelector('#splash,.splash,[class*="splash" i]');
+if(splash&&splash.offsetParent!==null&&getComputedStyle(splash).display!=='none'){if(++tries<40)setTimeout(show,1000);return}
+if(document.getElementById('ibx-device-prompt'))return;
+var p=document.createElement('div');p.id='ibx-device-prompt';p.setAttribute('role','dialog');
+p.style.cssText='position:fixed;left:16px;right:16px;bottom:92px;z-index:100000;background:#fff8f0;border:2px solid #f97316;border-radius:18px;padding:16px;box-shadow:none;font-family:inherit;color:#431407;max-width:460px;margin:0 auto';
+p.innerHTML='<div style="font-weight:800;font-size:17px;margin-bottom:6px">Turn on notifications</div><div style="font-size:14px;line-height:1.45;margin-bottom:12px">Allow notifications so class, material and institute updates reach this device. On iPhone, open IYEERA from the Home Screen app.</div>';
+var row=document.createElement('div');row.style.cssText='display:flex;gap:10px;justify-content:flex-end';
+var later=document.createElement('button');later.textContent='Later';later.style.cssText='border:1px solid #fdba74;background:#fff;color:#9a3412;border-radius:999px;padding:9px 18px;font-weight:700';
+var allow=document.createElement('button');allow.textContent='Allow';allow.style.cssText='border:1px solid #f97316;background:#f97316;color:#fff;border-radius:999px;padding:9px 22px;font-weight:800';
+function done(){try{localStorage.setItem(KEY,'1')}catch(e){}p.remove()}
+later.onclick=done;
+allow.onclick=function(){done();try{Notification.requestPermission()}catch(e){}};
+row.appendChild(later);row.appendChild(allow);p.appendChild(row);document.body.appendChild(p);
+}catch(e){}}
+setTimeout(show,2500);})();}catch(e){}
