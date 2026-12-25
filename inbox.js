@@ -1,4 +1,4 @@
-/* IYEERA Inbox v3 - additive only. Does not touch login, password, ID verification, hashing, main data schema, backup merge, or existing save/sync. App state is inside a closure, so this reads (read-only) the app local data copy and the signed-in role shown on the page. Automatic messages go ONLY to student+parent of the ticked/matching standard, for every standard. Manual messages live in a separate Firestore document (zzinbox_v1), which main sync excludes (docIds < zfile_). Push FCM is NOT wired yet: no VAPID key / sender backend in repo, so only permission prompt + in-app inbox are provided. No notification toggle. */
+/* IYEERA Inbox v4 - additive only. Does not touch login, password, ID verification, hashing, main data schema, backup merge, or existing save/sync. App state is inside a closure, so this reads (read-only) the app local data copy and the signed-in ID/role shown on the page. Automatic messages go ONLY to student+parent of the ticked/matching standard, for every standard. Manual messages live in a separate Firestore document (zzinbox_v1), which main sync excludes (docIds < zfile_). Push FCM is NOT wired yet: no VAPID key / sender backend in repo, so only permission prompt + in-app inbox are provided. No notification toggle. */
 (function(){
 'use strict';if(window.__iyeeraInbox)return;window.__iyeeraInbox=1;
 var FILTERS=[['all','All'],['announcement','Announcements'],['material','Materials'],['class','Classes'],['report','Reports']];
@@ -6,11 +6,10 @@ var BASE_CLASSES=['1st','2nd','3rd','4th','5th','6th','7th','8th','9th','10th','
 var state={filter:'all',manual:[],manualLoaded:false,open:false,lastUserKey:'',dbCache:null,dbAt:0};
 function gDB(){var now=Date.now();if(state.dbCache&&now-state.dbAt<2000)return state.dbCache;try{var raw=localStorage.getItem('iyeera-portal-v1');state.dbCache=raw?JSON.parse(raw):null;state.dbAt=now;return state.dbCache}catch(e){return null}}
 function pageText(){var c=document.body.cloneNode(true);var w=c.querySelector('#ibx-wrap');if(w)w.remove();var p=c.querySelector('#ibx-prompt');if(p)p.remove();var b=c.querySelector('#ibx-nav-btn');if(b)b.remove();return c.innerText||c.textContent||''}
-function signedIn(){return /sign out/i.test(pageText())}
-function role(){var m=pageText().match(/(Developer|Admin|Teacher|Parent|Student) account/i);return m?m[1].toLowerCase():''}
 function headerId(){var m=pageText().match(/IY[A-Z]-\d+/);return m?m[0]:''}
+function signedIn(){return /sign out/i.test(pageText())||!!headerId()}
+function role(){var m=pageText().match(/(Developer|Admin|Teacher|Parent|Student) account/i);if(m)return m[1].toLowerCase();var id=headerId();return id?({D:'developer',A:'admin',T:'teacher',P:'parent',S:'student'}[id[2]]||''):''}
 function findMe(){var db=gDB(),id=headerId(),txt=pageText(),found=null;if(!db)return null;['students','teachers','parents','users','admins'].forEach(function(k){(db[k]||[]).forEach(function(u){if(u&&((id&&(u.id===id||u.uid===id||u.code===id))||(u.name&&txt.indexOf(u.name)>=0&&role()&&String(u.role||'').toLowerCase()===role())))found=u})});return found}
-function user(){return signedIn()?{id:headerId()||role()||'user'}:null}
 function userKey(){return headerId()||role()||'user'}
 function myCls(){var me=findMe(),db=gDB();if(me){if(me.cls||me.class)return String(me.cls||me.class);if(me.childCls)return String(me.childCls);if(db&&me.studentId){var s=(db.students||[]).filter(function(x){return x&&(x.id===me.studentId||x.uid===me.studentId)})[0];if(s&&(s.cls||s.class))return String(s.cls||s.class)}}
 var m=pageText().match(/(\d{1,2}(?:st|nd|rd|th))\s+(?:standard|class)/i);return m?m[1].toLowerCase():''}
