@@ -164,16 +164,16 @@ allow.onclick=function(){done();try{Notification.requestPermission()}catch(e){}}
 row.appendChild(later);row.appendChild(allow);p.appendChild(row);document.body.appendChild(p);
 }catch(e){}}
 setTimeout(show,2500);})();}catch(e){}
-/* Inbox glitch fix: dashboard-only plain circles, no orange ring */
+/* Stable Inbox button (in header flow, no timer) + card redirects */
 (function(){
 try{
-var st=document.createElement('style');st.id='ibx-glitch-fix';
+var st=document.createElement('style');st.id='ibx-stable-fix';
 st.textContent=[
 'body.ibx-hide #ibx-nav-btn{display:none!important;visibility:hidden!important}',
-'#ibx-nav-btn{width:40px!important;height:40px!important;min-width:40px!important;padding:0!important;border-radius:50%!important;background:#fff!important;border:1px solid #eadbc8!important;color:#7a5a3a!important;box-shadow:0 2px 8px rgba(90,60,20,.12)!important;align-items:center!important;justify-content:center!important;gap:0!important;font-size:0!important}',
+'#ibx-nav-btn{position:relative!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;transform:none!important;animation:none!important;transition:none!important;width:44px!important;height:44px!important;min-width:44px!important;padding:0!important;margin:0 8px 0 0!important;flex:0 0 auto!important;border-radius:50%!important;background:#fff!important;border:1px solid #eadbc8!important;color:#7a5a3a!important;box-shadow:0 2px 8px rgba(90,60,20,.12)!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:0!important;font-size:0!important;z-index:auto!important}',
 '#ibx-nav-btn svg{width:20px!important;height:20px!important;stroke:#7a5a3a!important;fill:none!important}',
 '#ibx-nav-btn .ibx-badge{position:absolute!important;top:-4px!important;right:-4px!important;background:#d64545!important;color:#fff!important;border:2px solid #fff!important}',
-'button[aria-label="Account menu"]{background:#fff!important;border:1px solid #eadbc8!important;color:#7a5a3a!important;box-shadow:0 2px 8px rgba(90,60,20,.12)!important;border-radius:50%!important}',
+'button[aria-label="Account menu"]{background:#fff!important;border:1px solid #eadbc8!important;color:#7a5a3a!important;box-shadow:0 2px 8px rgba(90,60,20,.12)!important;border-radius:50%!important;animation:none!important;transition:none!important}',
 'button[aria-label="Account menu"] svg{stroke:#7a5a3a!important;fill:none!important}'
 ].join('\n');
 (document.head||document.documentElement).appendChild(st);
@@ -192,16 +192,52 @@ if(blocked()||!a||!vis(a)){if(document.body)document.body.classList.add('ibx-hid
 if(document.body)document.body.classList.remove('ibx-hide');
 if(!b)return;
 if(!b.__ibxPlain){b.__ibxPlain=1;b.setAttribute('aria-label','Inbox');b.title='Inbox';var badge=b.querySelector('.ibx-badge');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';if(badge)b.appendChild(badge)}
-var r=a.getBoundingClientRect();
-b.style.setProperty('position','fixed','important');
-b.style.setProperty('top',Math.round(r.top)+'px','important');
-b.style.setProperty('right',Math.round(window.innerWidth-r.left+8)+'px','important');
-b.style.setProperty('left','auto','important');
-b.style.setProperty('bottom','auto','important');
-b.style.setProperty('display','inline-flex','important');
+['position','top','right','bottom','left','transform','width','height'].forEach(function(k){b.style.removeProperty(k)});
+if(a.parentNode&&(b.parentNode!==a.parentNode||b.nextSibling!==a)){a.parentNode.insertBefore(b,a)}
 }
-apply();setInterval(apply,80);
+apply();
 try{new MutationObserver(apply).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
-window.addEventListener('resize',apply);
+function findNav(labels){
+var els=document.querySelectorAll('button,a,[role="button"]');
+for(var j=0;j<labels.length;j++){
+for(var i=0;i<els.length;i++){
+var el=els[i];if(el.closest&&el.closest('#ibx-page,#ibx-overlay,.ibx-wrap'))continue;
+if(el.id==='ibx-nav-btn')continue;
+var t=(el.textContent||'').trim().replace(/\s+/g,' ');
+if((t===labels[j]||t.indexOf(labels[j])===0)&&vis(el))return el;
+}}
+return null;
+}
+function go(labels){
+var el=findNav(labels);if(el){el.click();window.scrollTo(0,0);return true}
+var more=findNav(['More']);
+if(more){more.click();setTimeout(function(){var e2=findNav(labels);if(e2){e2.click();window.scrollTo(0,0)}},400);return true}
+return false;
+}
+document.addEventListener('click',function(ev){
+var btn=ev.target&&ev.target.closest?ev.target.closest('[data-ibx-act]'):null;
+if(!btn)return;
+var act=btn.getAttribute('data-ibx-act');
+if(act==='link')return;
+var card=btn.closest('[data-ibx-id]');
+var id=card?card.getAttribute('data-ibx-id'):'';
+var label=(btn.textContent||'').trim();
+var type='';
+if(id.indexOf('ann')>-1||label==='View')type='ann';
+else if(id.indexOf('mat')>-1||label==='Open')type='mat';
+else if(id.indexOf('class')>-1||label==='Join')type='class';
+else if(id.indexOf('report')>-1)type='report';
+if(!type||type==='report')return;
+ev.preventDefault();ev.stopPropagation();
+var anchor=card?card.querySelector('a[href^="http"]'):null;
+var close=document.querySelector('button[aria-label="Close inbox"]');
+if(close)close.click();
+if(type==='mat'&&anchor){window.open(anchor.href,'_blank','noopener');return}
+setTimeout(function(){
+if(type==='ann')go(['Announcements','Notices']);
+else if(type==='mat')go(['Study Material','Study Materials','Materials','Classes']);
+else if(type==='class')go(['Online Class','Online Classes','Classes','Sessions']);
+},60);
+},true);
 }catch(e){}
 })();
