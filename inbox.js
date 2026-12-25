@@ -131,3 +131,13 @@ try{(function(){var done=false;
 function saveToken(tok){try{var u=UI&&UI.user;if(!u||!tok)return;var col=null;try{col=SY&&SY.col}catch(e){}if(!col&&window.firebase&&firebase.firestore){var app=firebase.apps.length?firebase.app():firebase.initializeApp(window.IYEERA_FIREBASE);col=firebase.firestore(app).collection('iyeera')}if(!col)return;var rec={token:tok,uid:String(u.id||u.uid||''),role:String(UI.role||''),cls:String(u.cls||u.class||''),ts:Date.now()};col.doc('zztokens_v1').set({tokens:firebase.firestore.FieldValue.arrayUnion(rec)},{merge:true}).catch(function(){})}catch(e){}}
 function init(){if(done)return;try{if(!window.IYEERA_VAPID)return;if(!window.UI||!UI.user)return;if(!('Notification' in window)||Notification.permission!=='granted')return;if(!window.firebase)return;if(!firebase.messaging){var s=document.createElement('script');s.src='https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js';s.onload=function(){setTimeout(init,300)};document.head.appendChild(s);return}done=true;navigator.serviceWorker.register('firebase-messaging-sw.js').then(function(reg){var app=firebase.apps.length?firebase.app():firebase.initializeApp(window.IYEERA_FIREBASE);var msg=firebase.messaging(app);msg.getToken({vapidKey:window.IYEERA_VAPID,serviceWorkerRegistration:reg}).then(saveToken).catch(function(){});msg.onMessage(function(p){var n=(p&&p.notification)||{};reg.showNotification(n.title||'IYEERA',{body:n.body||'You have a new inbox message.',icon:'icon-192.png'}).catch(function(){})})}).catch(function(){done=false})}catch(e){done=false}}
 setInterval(init,3000);})();}catch(e){}
+/* Final top button style: white, orange ring, no glow, hidden on splash/login */
+try{setInterval(function(){try{
+var b=document.getElementById('ibx-nav-btn');if(!b)return;
+var u=null;try{u=UI&&UI.user}catch(e){}
+var splash=document.querySelector('#splash,.splash,[class*="splash" i]');
+var splashOn=splash&&splash.offsetParent!==null&&getComputedStyle(splash).display!=='none'&&getComputedStyle(splash).visibility!=='hidden';
+if(!u||splashOn){b.style.display='none';return}
+b.style.background='#fff';b.style.color='#f97316';b.style.border='2px solid #f97316';b.style.boxShadow='none';b.style.borderRadius='50%';
+var acct=document.querySelector('button[aria-label="Account menu"]');if(acct){acct.style.background='#fff';acct.style.color='#f97316';acct.style.border='2px solid #f97316';acct.style.boxShadow='none';acct.style.borderRadius='50%'}
+}catch(e){}},120);}catch(e){}
