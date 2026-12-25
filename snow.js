@@ -191,3 +191,5 @@ try{window.__iyeeraInbox=0;var __ibxS=document.createElement('script');__ibxS.sr
 try{setTimeout(function(){window.__iyeeraInbox=0;var __ibx5=document.createElement('script');__ibx5.src='inbox.js?v=5';document.body.appendChild(__ibx5);},400);}catch(e){}
 /* Inbox loader v6 */
 try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('ibx-nav-btn');if(b)b.remove();var __ibx6=document.createElement('script');__ibx6.src='inbox.js?v=6';document.body.appendChild(__ibx6);},900);}catch(e){}
+/* Inbox loader v7 */
+try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('ibx-nav-btn');if(b)b.remove();var __ibx7=document.createElement('script');__ibx7.src='inbox.js?v=7';document.body.appendChild(__ibx7);},1400);}catch(e){}
