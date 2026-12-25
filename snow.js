@@ -185,3 +185,5 @@ resize();placeFall();
 if(enabled)start();else stop();
 injectToggle();
 })();
+/* Inbox loader v4 */
+try{window.__iyeeraInbox=0;var __ibxS=document.createElement('script');__ibxS.src='inbox.js?v=4';document.body.appendChild(__ibxS);}catch(e){}
