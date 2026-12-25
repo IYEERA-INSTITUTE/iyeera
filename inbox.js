@@ -91,3 +91,5 @@ document.getElementById('ibx-notif-allow').addEventListener('click',function(){d
 function tick(){try{listenManual();ensureButton()}catch(e){}}
 setInterval(tick,1200);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick);else tick();
 })();
+/* Logo + standard format fix */
+try{var __ibxSt=document.createElement('style');__ibxSt.textContent='.ibx-head img{width:auto;max-width:130px;height:52px;object-fit:contain}';document.head.appendChild(__ibxSt);setInterval(function(){var seen={};document.querySelectorAll('.ibx-clsbox').forEach(function(c){var v=c.value;var m=v.match(/^(\d{1,2}(?:st|nd|rd|th))$/i);if(m)c.value=m[1].toLowerCase()+' Standard';if(seen[c.value]){var l=c.closest('label');if(l)l.remove()}else seen[c.value]=1})},700);}catch(e){}
