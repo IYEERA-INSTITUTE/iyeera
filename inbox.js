@@ -111,3 +111,23 @@ b.style.cssText='position:fixed;top:'+Math.max(6,r.top+(r.height-40)/2)+'px;righ
 var bd=b.querySelector('.ibx-badge');
 if(bd){if(!bd.textContent||bd.textContent==='0'){bd.remove()}else{bd.style.cssText='position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#c2410c;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:none'}}
 }catch(e){}},600);}catch(e){}
+/* White buttons with orange ring, person ID button, monitor guard, FCM client (activates when window.IYEERA_VAPID is set) */
+try{setInterval(function(){try{
+var u=null,role='';try{u=UI&&UI.user;role=UI&&UI.role}catch(e){}
+var b=document.getElementById('ibx-nav-btn');
+var acct=document.querySelector('button[aria-label="Account menu"]');
+if(!acct){var btns=document.querySelectorAll('button');for(var i=0;i<btns.length;i++){if(/^IY[A-Z]-\d+$/.test((btns[i].textContent||'').trim())){acct=btns[i];break}}}
+if(role!=='admin'&&role!=='developer'){var f=document.getElementById('ibx-form');if(f)f.remove();document.querySelectorAll('.ibx-sec').forEach(function(s){s.remove()})}
+if(!u||!acct){if(b)b.style.display='none';return}
+var ring='width:40px;height:40px;border-radius:50%;border:2px solid #f97316;background:#fff;color:#f97316;box-shadow:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:0 0 auto';
+if(acct.getAttribute('data-ibx-person')!=='1'||!/svg/i.test(acct.innerHTML)){acct.setAttribute('data-ibx-person','1');acct.innerHTML='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>'}
+acct.style.cssText=ring+';position:relative;z-index:901';
+if(!b)return;
+var r=acct.getBoundingClientRect();
+b.style.cssText='position:fixed;top:'+Math.max(6,r.top)+'px;right:'+Math.max(6,window.innerWidth-r.left+8)+'px;z-index:900;'+ring+';margin:0;font-family:inherit';
+var bd=b.querySelector('.ibx-badge');if(bd&&(!bd.textContent||bd.textContent==='0'))bd.remove();
+}catch(e){}},500);}catch(e){}
+try{(function(){var done=false;
+function saveToken(tok){try{var u=UI&&UI.user;if(!u||!tok)return;var col=null;try{col=SY&&SY.col}catch(e){}if(!col&&window.firebase&&firebase.firestore){var app=firebase.apps.length?firebase.app():firebase.initializeApp(window.IYEERA_FIREBASE);col=firebase.firestore(app).collection('iyeera')}if(!col)return;var rec={token:tok,uid:String(u.id||u.uid||''),role:String(UI.role||''),cls:String(u.cls||u.class||''),ts:Date.now()};col.doc('zztokens_v1').set({tokens:firebase.firestore.FieldValue.arrayUnion(rec)},{merge:true}).catch(function(){})}catch(e){}}
+function init(){if(done)return;try{if(!window.IYEERA_VAPID)return;if(!window.UI||!UI.user)return;if(!('Notification' in window)||Notification.permission!=='granted')return;if(!window.firebase)return;if(!firebase.messaging){var s=document.createElement('script');s.src='https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js';s.onload=function(){setTimeout(init,300)};document.head.appendChild(s);return}done=true;navigator.serviceWorker.register('firebase-messaging-sw.js').then(function(reg){var app=firebase.apps.length?firebase.app():firebase.initializeApp(window.IYEERA_FIREBASE);var msg=firebase.messaging(app);msg.getToken({vapidKey:window.IYEERA_VAPID,serviceWorkerRegistration:reg}).then(saveToken).catch(function(){});msg.onMessage(function(p){var n=(p&&p.notification)||{};reg.showNotification(n.title||'IYEERA',{body:n.body||'You have a new inbox message.',icon:'icon-192.png'}).catch(function(){})})}).catch(function(){done=false})}catch(e){done=false}}
+setInterval(init,3000);})();}catch(e){}
