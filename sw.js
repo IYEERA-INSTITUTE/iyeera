@@ -1,9 +1,7 @@
 /* IYEERA service worker: lets the app open instantly and work offline.
-   v16 cache bust (2026-12-21): laptops kept showing 'Still connecting'
-   from stale cached files, so our own files are now network-first.
    Change CACHE whenever you upload a new version of index.html. */
-const CACHE='iyeera-v130';
-const SHELL=['./','./index.html','./fix.js?v=22','./snow.js?v=4','./inbox.js?v=4','./firebase-config.js?v=2','./manifest.json','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./favicon-32.png'];
+const CACHE='iyeera-v131';
+const SHELL=['./','./index.html','./fix.js?v=22','./snow.js?v=8','./inbox.js?v=8','./firebase-config.js?v=2','./manifest.json','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./favicon-32.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(SHELL.map(u=>fetch(u,{cache:'no-store'}).then(r=>{if(r.ok)return c.put(u,r);}).catch(()=>{})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{
