@@ -4,9 +4,9 @@
 .btn{transition:transform .14s ease,background-size 1.2s linear}.fx-press .btn:active{transform:scale(.95)}
 .fx-spot .card{background-image:radial-gradient(240px circle at var(--mx,50%) var(--my,-40%),rgba(242,154,31,.16),transparent 60%)}
 .fx-empty .empty{animation:emin .4s ease both}.fx-expand details[open]>*:not(summary){animation:emin .3s ease both}
-.fx-skel [data-fx=view] .card{animation:skin .55s ease both}
-@keyframes emin{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
-@keyframes skin{from{opacity:.3;filter:blur(5px)}to{opacity:1;filter:none}}
+.fx-skel [data-fx=view] .card{animation:emin .24s cubic-bezier(.22,1,.36,1) both}
+@keyframes emin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes skin{from{opacity:.55}to{opacity:1}}
 .hold{background-image:linear-gradient(var(--bad),var(--bad));background-repeat:no-repeat;background-size:0 100%;touch-action:none}.hold.holding{background-size:100% 100%;color:#fff}
 .eye{justify-self:end;background:none;border:0;color:var(--brand-deep);font-size:12px;cursor:pointer;padding:2px 0}
 .pwm{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--muted)}.pwm i{flex:1;height:5px;border-radius:3px;background:var(--line)}.pwm i.on{background:var(--good)}
@@ -1709,7 +1709,7 @@ function enhance(){try{enhanceTeacherForm();}catch(e){}try{enhanceLogin();}catch
 enhance();new MutationObserver(enhance).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
-<script src="fix.js?v=18"></script><script src="snow.js?v=1"></script></body></html>
+<script src="fix.js?v=19"></script><script src="snow.js?v=2"></script></body></html>
 
 
 
