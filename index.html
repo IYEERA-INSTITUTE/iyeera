@@ -152,7 +152,7 @@ svg.chart{width:100%;height:auto}svg.chart text{fill:var(--muted);font-size:11px
 
 /* opening animation */
 #splash{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(120% 90% at 50% 38%,#fffaf0 0%,#fbf0dc 55%,#f6e2bd 100%);cursor:pointer;transition:opacity .9s cubic-bezier(.4,0,.2,1),transform .9s cubic-bezier(.4,0,.2,1),visibility .9s}
-#splash.out{opacity:0;visibility:hidden;transform:scale(1.05)}
+#splash.out{opacity:0;visibility:hidden;transform:none}
 #splash{animation:sp-failsafe .01s linear 4s forwards}
 @keyframes sp-failsafe{to{opacity:0;visibility:hidden;pointer-events:none}}
 .sp-bg{position:absolute;inset:0;pointer-events:none}
