@@ -345,4 +345,4 @@ window.addEventListener('pointerdown',function(e){var b=e.target.closest?e.targe
 window.addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return;var b=e.target.closest?e.target.closest('[data-act="delmat"]'):null;if(b)fallback(b)},true);
 })();
 /* Inbox: single load only (old v1+v4 double-load caused splash glitch) */
-(function(){var s=document.createElement('script');s.src='inbox.js?v=15';s.defer=true;document.head.appendChild(s);})();
+(function(){var s=document.createElement('script');s.src='inbox.js?v=16';s.defer=true;document.head.appendChild(s);})();
