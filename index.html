@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
-#splash{position:fixed;inset:0;z-index:1000;background:#fbf0dc;opacity:1}body:not(.iyeera-ready) #app{visibility:hidden;animation:iyeeraReady 0s 4.5s forwards}@keyframes iyeeraReady{to{visibility:visible}}:root[data-theme=dark]{color-scheme:dark;--bg:#14110c;--surface:#1d1912;--ink:#f6efe2;--ink2:#e2d8c6;--muted:#a79c88;--line:#3a3328;--line2:#2a251b;--brand-soft:#3a2a10;--brand-wash:#2a2010;--good-soft:#16301f;--warn-soft:#3a2d0c;--bad-soft:#3a1a16}
+#splash{position:fixed;inset:0;z-index:1000;background:#fbf0dc;opacity:1}body:not(.iyeera-ready) #app{visibility:hidden;animation:iyeeraReady 0s 2s forwards}@keyframes iyeeraReady{to{visibility:visible}}:root[data-theme=dark]{color-scheme:dark;--bg:#14110c;--surface:#1d1912;--ink:#f6efe2;--ink2:#e2d8c6;--muted:#a79c88;--line:#3a3328;--line2:#2a251b;--brand-soft:#3a2a10;--brand-wash:#2a2010;--good-soft:#16301f;--warn-soft:#3a2d0c;--bad-soft:#3a1a16}
 :root[data-theme=dark] input,:root[data-theme=dark] select,:root[data-theme=dark] textarea{background:var(--surface);color:var(--ink)}
 .btn{transition:transform .14s ease,background-size 1.2s linear}.fx-press .btn:active{transform:scale(.95)}
 .fx-spot .card{background-image:radial-gradient(240px circle at var(--mx,50%) var(--my,-40%),rgba(242,154,31,.16),transparent 60%)}
@@ -1568,7 +1568,7 @@ function lookInput(t){const k=t.dataset.look;if(k==='on'){LOOK.on=t.checked;save
 function togglePhoto(i,on){LOOK.off=LOOK.off.filter(x=>x!==i);if(!on)LOOK.off.push(i);saveLook();applyLook()}
 function runSplash(){const sp=$('#splash');if(!sp)return; const calm=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
  $('#splogo').src=LOGO;sp.querySelector('.st').innerHTML=STAR;
- const done=()=>{if(sp.classList.contains('out'))return;sp.classList.add('out');  if(!calm){document.body.classList.add('entering');setTimeout(()=>document.body.classList.remove('entering'),1500)}
+ const done=()=>{if(sp.classList.contains('out'))return;sp.classList.add('out');  document.body.classList.add('iyeera-ready')
   setTimeout(()=>sp.remove(),500)};
  sp.addEventListener('click',done);setTimeout(done,calm?300:1100)}
 
