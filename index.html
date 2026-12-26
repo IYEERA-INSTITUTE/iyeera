@@ -1681,7 +1681,7 @@ Object.keys(V.admin).forEach(k=>{if(k!=='settings'&&k!=='admins')V.developer[k]=
 if(/Windows|CrOS/.test(navigator.userAgent)&&!matchMedia('(display-mode:standalone)').matches){const b=document.createElement('button');b.className='btn dlapp';b.textContent='Download app';b.onclick=async()=>{if(DEFERRED){DEFERRED.prompt();const r=await DEFERRED.userChoice;DEFERRED=null;if(r.outcome==='accepted')b.remove()}else alert('Open this site in Chrome or Edge, then click the install icon in the address bar, or use the browser menu and choose Install. If it is already installed, open it from your apps.')};document.body.appendChild(b);addEventListener('appinstalled',()=>b.remove())}
 (async()=>{try{runSplash()}catch(e){const sp=document.getElementById('splash');if(sp)sp.remove()}try{applyLook()}catch(e){}DB=load();if(!DB){DB=await seed();save()}try{restore()}catch(e){}render();try{showLock()}catch(e){}try{syncStart()}catch(e){console.error(e)}})();
 </script>
-<script>if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){addEventListener('load',()=>(navigator.serviceWorker.controller&&navigator.serviceWorker.addEventListener('controllerchange',()=>{try{if(sessionStorage.getItem('iyeera-sw-v17'))return;sessionStorage.setItem('iyeera-sw-v17','1');}catch(e){}location.reload();}),navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update())).catch(()=>{}))}</script>
+<!-- SW registration is handled once above; no forced reload on update. -->
 
 <script>
 /* Fixes: 7-day session, PDF open/download, attendance today only, teacher 1-3 subjects, parent login. Existing data is preserved: teacher.subject remains the first subject and teacher.subjects holds up to three. */
