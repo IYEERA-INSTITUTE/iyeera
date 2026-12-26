@@ -50,7 +50,7 @@ return{x:Math.random()*W,y:anyY?Math.random()*H:-12,z:z,s:2+z*5,vy:(22+z*55)*(re
 function surf(el,key,max){var r=el.getBoundingClientRect(),rad=parseFloat(getComputedStyle(el).borderTopLeftRadius)||16,inset=rad*.55+5;return{key:key,r:r,rad:rad,inset:inset,x0:r.left+inset,x1:r.right-inset,max:max};}function surfaces(){
 var now=performance.now();if(surfCache&&now-surfAt<250)return surfCache;var out=[],lc=document.querySelector('.lcard'),tb=null;document.querySelectorAll('.tabs').forEach(function(el){var q=el.getBoundingClientRect();if(q.width>80&&q.height>20&&q.top>H*.55&&q.bottom>H-160)tb=el;});
 if(lc){var r=lc.getBoundingClientRect();if(r.width>80&&r.bottom>0&&r.top<H){out.push(surf(lc,'login',15));var btns=lc.querySelectorAll('button');for(var i=0;i<btns.length;i++)if((btns[i].textContent||'').trim()==='Log in'&&btns[i].getBoundingClientRect().width>80)out.push(surf(btns[i],'loginBtn',9));}}
-if(tb)out.push(surf(tb,'tabs',11));surfCache=out;surfAt=now;
+if(tb)out.push(surf(tb,'tabs',6));surfCache=out;surfAt=now;
 return out;}
 function bankFor(s){
 var n=Math.max(2,Math.ceil((s.x1-s.x0)/CELL)),b=banks[s.key];
@@ -59,7 +59,7 @@ b=banks[s.key]={h:h,cool:0};}
 return b;}
 function growBank(s,b,dt,t){
 if(t<b.cool)return;
-for(var i=0;i<b.h.length;i++){var cap=s.max*(0.88+0.12*Math.sin(i*.16+t*.00015));
+for(var i=0;i<b.h.length;i++){var cap=s.key==='tabs'?6:s.max*(0.88+0.12*Math.sin(i*.16+t*.00015));
 if(b.h[i]<cap)b.h[i]=Math.min(cap,b.h[i]+dt*.55);}
 for(var j=1;j<b.h.length;j++){var d=b.h[j]-b.h[j-1];
 if(Math.abs(d)>2.4){var m=(b.h[j]+b.h[j-1])/2;b.h[j]=m+d*.25;b.h[j-1]=m-d*.25;}}}
@@ -71,7 +71,7 @@ gr.addColorStop(0,'#ffffff');gr.addColorStop(.7,'#f4f8fd');gr.addColorStop(1,'#d
 bx.fillStyle=gr;bx.beginPath();bx.moveTo(r.left-2,r.top+3);
 for(var i=0;i<b.h.length;i++)bx.lineTo(r.left+i*CELL,r.top-b.h[i]);
 bx.lineTo(r.right+2,r.top+3);bx.closePath();bx.fill();bx.restore();
-for(var k=0;k<b.h.length;k+=3){if(b.h[k]<3)continue;var sz=7+b.h[k]*.9;
+for(var k=0;s.key!=='tabs'&&k<b.h.length;k+=3){if(b.h[k]<3)continue;var sz=7+b.h[k]*.9;
 bx.globalAlpha=.85;bx.drawImage(clumps[k%4],r.left+k*CELL-sz/2,r.top-b.h[k]-sz*.55,sz,sz);}
 bx.globalAlpha=1;bx.fillStyle='rgba(255,255,255,.9)';
 for(var p=0;p<b.h.length;p+=2){if(b.h[p]<2)continue;
