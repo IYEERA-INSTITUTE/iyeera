@@ -4,7 +4,7 @@
 .btn{transition:transform .14s ease,background-size 1.2s linear}.fx-press .btn:active{transform:scale(.95)}
 .fx-spot .card{background-image:radial-gradient(240px circle at var(--mx,50%) var(--my,-40%),rgba(242,154,31,.16),transparent 60%)}
 .fx-empty .empty{animation:emin .4s ease both}.fx-expand details[open]>*:not(summary){animation:emin .3s ease both}
-.fx-skel [data-fx=view] .card{animation:emin .24s cubic-bezier(.22,1,.36,1) both}
+.fx-skel [data-fx=view] .card{animation:none}
 @keyframes emin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @keyframes skin{from{opacity:.55}to{opacity:1}}
 .hold{background-image:linear-gradient(var(--bad),var(--bad));background-repeat:no-repeat;background-size:0 100%;touch-action:none}.hold.holding{background-size:100% 100%;color:#fff}
@@ -20,7 +20,7 @@
 <title>IYEERA</title>
 <meta name="claude:search" content="IYEERA Portal is a web app for a CBSE coaching institute teaching classes 8 to 11. Students, parents, teachers, admin and a developer each log in with an ID and see attendance, study plans, study material, tests, marks, online classes and feedback. Warm white and orange school management app that works on laptop and phone.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="theme-color" content="#f97316">
+<meta name="theme-color" content="#fbf0dc">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1569,8 +1569,8 @@ function togglePhoto(i,on){LOOK.off=LOOK.off.filter(x=>x!==i);if(!on)LOOK.off.pu
 function runSplash(){const sp=$('#splash');if(!sp)return; const calm=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
  $('#splogo').src=LOGO;sp.querySelector('.st').innerHTML=STAR;
  const done=()=>{if(sp.classList.contains('out'))return;sp.classList.add('out');  if(!calm){document.body.classList.add('entering');setTimeout(()=>document.body.classList.remove('entering'),1500)}
-  setTimeout(()=>sp.remove(),1000)};
- sp.addEventListener('click',done);setTimeout(done,calm?600:2700)}
+  setTimeout(()=>sp.remove(),500)};
+ sp.addEventListener('click',done);setTimeout(done,calm?300:1100)}
 
 
 /* ================= PIN lock, idle logout, install ================= */
@@ -1709,7 +1709,7 @@ function enhance(){try{enhanceTeacherForm();}catch(e){}try{enhanceLogin();}catch
 enhance();new MutationObserver(enhance).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
-<script src="fix.js?v=23"></script><script src="snow.js?v=5"></script></body></html>
+<script src="fix.js?v=24"></script><script src="snow.js?v=6"></script></body></html>
 
 
 
