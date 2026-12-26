@@ -50,7 +50,7 @@ return{x:Math.random()*W,y:anyY?Math.random()*H:-12,z:z,s:2+z*5,vy:(22+z*55)*(re
 function surf(el,key,max){var r=el.getBoundingClientRect(),rad=parseFloat(getComputedStyle(el).borderTopLeftRadius)||16,inset=rad*.55+5;return{key:key,r:r,rad:rad,inset:inset,x0:r.left+inset,x1:r.right-inset,max:max};}function surfaces(){
 var now=performance.now();if(surfCache&&now-surfAt<250)return surfCache;var out=[],lc=document.querySelector('.lcard'),tb=null;document.querySelectorAll('.tabs').forEach(function(el){var q=el.getBoundingClientRect();if(q.width>80&&q.height>20&&q.top>H*.55&&q.bottom>H-160)tb=el;});
 if(lc){var r=lc.getBoundingClientRect();if(r.width>80&&r.bottom>0&&r.top<H){out.push(surf(lc,'login',15));var btns=lc.querySelectorAll('button');for(var i=0;i<btns.length;i++)if((btns[i].textContent||'').trim()==='Log in'&&btns[i].getBoundingClientRect().width>80)out.push(surf(btns[i],'loginBtn',9));}}
-if(tb)out.push(surf(tb,'tabs',6));surfCache=out;surfAt=now;
+if(tb){var ts=surf(tb,'tabs',6);ts.top=H-tb.offsetHeight;ts.r={left:ts.r.left,right:ts.r.right,top:ts.top,bottom:H,width:ts.r.width,height:tb.offsetHeight};out.push(ts)}surfCache=out;surfAt=now;
 return out;}
 function bankFor(s){
 var n=Math.max(2,Math.ceil((s.x1-s.x0)/CELL)),b=banks[s.key];
@@ -200,4 +200,4 @@ try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('
 /* Inbox loader v10 */
 try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('ibx-nav-btn');if(b)b.remove();var __ibx10=document.createElement('script');__ibx10.src='inbox.js?v=10';document.body.appendChild(__ibx10);},3200);}catch(e){}
 /* Inbox loader v11 */
-try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('ibx-nav-btn');if(b)b.remove();var __ibx11=document.createElement('script');__ibx11.src='inbox.js?v=13';document.body.appendChild(__ibx11);},3800);}catch(e){}
+try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('ibx-nav-btn');if(b)b.remove();var __ibx11=document.createElement('script');__ibx11.src='inbox.js?v=14';document.body.appendChild(__ibx11);},3800);}catch(e){}
