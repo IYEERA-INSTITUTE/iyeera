@@ -179,7 +179,7 @@ st.textContent=[
 (document.head||document.documentElement).appendChild(st);
 function vis(el){if(!el)return false;var r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'&&s.opacity!=='0'}
 function blocked(){
-if(document.getElementById('splash'))return true;var bar=document.querySelector('.bar');if(!bar||!vis(bar))return true;
+var bar=document.querySelector('.bar');if(!bar||!vis(bar))return true;
 var p=document.querySelectorAll('input[type="password"]');
 for(var i=0;i<p.length;i++){if(vis(p[i]))return true}
 try{if(!UI||!UI.user)return true}catch(e){return true}
@@ -196,7 +196,7 @@ if(!a.__personPlain){a.__personPlain=1;var __id=(a.textContent||'').trim();if(__
 if(a.parentNode&&(b.parentNode!==a.parentNode||b.nextSibling!==a)){a.parentNode.insertBefore(b,a);var rb2=window.__ibxRefresh;if(rb2&&b.parentNode&&(rb2.parentNode!==b.parentNode||rb2.nextSibling!==b))b.parentNode.insertBefore(rb2,b)}
 }
 apply();
-try{new MutationObserver(function(){var a=document.querySelector('button[aria-label="Account menu"]'),b=document.getElementById('ibx-nav-btn'),bar=document.querySelector('.bar');var hide=!bar||bar.offsetHeight===0||!a||!!document.getElementById('splash');if(hide){if(!document.body.classList.contains('ibx-hide'))apply();return}if(!b||!a.__personPlain||!b.__ibxPlain||b.parentNode!==a.parentNode||b.nextSibling!==a||!window.__ibxRefresh||window.__ibxRefresh.parentNode!==b.parentNode||window.__ibxRefresh.nextSibling!==b||document.body.classList.contains('ibx-hide'))apply();}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
+try{new MutationObserver(function(){var a=document.querySelector('button[aria-label="Account menu"]'),b=document.getElementById('ibx-nav-btn'),bar=document.querySelector('.bar');var hide=!bar||bar.offsetHeight===0||!a;if(hide){if(!document.body.classList.contains('ibx-hide'))apply();return}if(!b||!a.__personPlain||!b.__ibxPlain||b.parentNode!==a.parentNode||b.nextSibling!==a||!window.__ibxRefresh||window.__ibxRefresh.parentNode!==b.parentNode||window.__ibxRefresh.nextSibling!==b||document.body.classList.contains('ibx-hide'))apply();}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
 function findNav(labels){
 var els=document.querySelectorAll('button,a,[role="button"]');
 for(var j=0;j<labels.length;j++){
