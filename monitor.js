@@ -1,4 +1,4 @@
-/* IYEERA Developer Monitor v2 — dashboard front page continuation — Developer only, invisible to all other roles.
+/* IYEERA Developer Monitor v3 — live tech data tiles — dashboard front page continuation — Developer only, invisible to all other roles.
    Presence heartbeat + login counters (zzpresence_v1 / zzmonitor_v1).
    Login/ID/password/data untouched. */
 (function(){
@@ -49,7 +49,7 @@ var css=document.createElement('style');css.textContent=
 '.monRow{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid #e7e5e4;font-size:13px}.monRow:last-child{border:0}'+
 '.monDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:7px;box-shadow:0 0 0 0 rgba(34,197,94,.5);animation:monPulse 1.8s infinite}'+
 '@keyframes monPulse{70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}'+
-'.monNeedle{transition:transform 1.4s cubic-bezier(.2,.9,.3,1.25);transform-origin:50% 88%}'+
+'.monHBar{display:grid;grid-template-columns:86px 1fr 52px;align-items:center;gap:8px;font-size:11px;color:#57534e;margin-top:7px}.monHBar i{height:9px;border-radius:99px;background:#e7e5e4;box-shadow:inset 2px 2px 5px #d6d3d1,inset -2px -2px 5px #fff;overflow:hidden;display:block}.monHBar i b{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#fb923c,#ea580c);transition:width 1s cubic-bezier(.2,.9,.3,1.2)}.monHBar em{font-style:normal;text-align:right;font-weight:800;color:#1c1917;font-variant-numeric:tabular-nums}'+'.monTech{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.85;color:#44403c}.monTech b{color:#ea580c}'+'.monNeedle{transition:transform 1.4s cubic-bezier(.2,.9,.3,1.25);transform-origin:50% 88%}'+
 '.monRing{transition:stroke-dashoffset 1.4s cubic-bezier(.2,.9,.3,1)}'+
 '@media(prefers-reduced-motion:reduce){.monTile,#view.monTheme .tile{animation:none;opacity:1;transform:none}.monNeedle,.monRing,.monBars i{transition:none}}';
 document.head.appendChild(css);
@@ -78,7 +78,17 @@ function countUps(root){
   requestAnimationFrame(step);
  });
 }
-var state={presence:{},mon:{},push:'checking…'},monStarted=false,monSettled=false;
+var state={presence:{},mon:{},push:'checking…',pushMs:null},volCache={at:0,rows:[]},monStarted=false,monSettled=false;
+
+function arr(x){return Array.isArray(x)?x:[]}
+function dayOff(n){var d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function hbars(rows){var mx=Math.max(1,Math.max.apply(null,rows.map(function(r){return r[1]})));return rows.map(function(r){return '<div class="monHBar"><span>'+esc(r[0])+'</span><i><b style="width:'+Math.max(3,r[1]/mx*100)+'%"></b></i><em>'+esc(r[2]!=null?r[2]:r[1])+'</em></div>'}).join('')}
+function volumes(db){
+ if(Date.now()-volCache.at<15000&&volCache.rows.length)return volCache.rows;
+ var keys=[['students','Students'],['teachers','Teachers'],['materials','Materials'],['attendance','Attendance'],['marks','Marks'],['tests','Tests'],['feedback','Feedback'],['notices','Notices'],['online','Online'],['audit','Audit log'],['plans','Plans'],['timetable','Timetable']];
+ var rows=keys.map(function(k){var n=0;try{n=JSON.stringify(db[k[0]]||[]).length}catch(e){}return[k[1],n,fmtB(n)]});
+ volCache={at:Date.now(),rows:rows};return rows;
+}
 function renderMon(){
   var grid=document.getElementById('monGrid');if(!grid)return;
   var db={};try{db=DB||{}}catch(e){}
@@ -105,6 +115,38 @@ function renderMon(){
   tiles.push('<div class="monTile" style="animation-delay:210ms"><div class="monLab"><span>Upload today</span><b>'+mats.filter(function(m){return m.date===td}).length+' files</b></div><div class="monBig" data-count="'+(upToday/1048576).toFixed(2)+'" data-suf=" MB">0</div><div class="monSub">Material uploaded today. Total files '+mats.length+' · '+fmtB(fileBytes)+'</div></div>');
   tiles.push('<div class="monTile" style="animation-delay:280ms"><div class="monLab"><span>Activity today</span><b>'+auditToday.length+' actions</b></div><div class="monHeat">'+heat+'</div><div class="monSub" style="margin-top:9px">Hour by hour · darker = busier</div></div>');
   tiles.push('<div class="monTile" style="animation-delay:350ms"><div class="monLab"><span>Push server</span><b>'+esc(state.push)+'</b></div><div class="monBig" data-count="'+records+'">0</div><div class="monSub">Records · students '+(db.students||[]).length+' · teachers '+(db.teachers||[]).length+' · tests '+(db.tests||[]).length+'</div></div>');
+
+  /* --- Live tech data tiles (Developer only, counts only — no phone/password/feedback text) --- */
+  var attToday=arr(db.attendance).filter(function(r){return r&&r.date===td});
+  var attP=0,attA=0;attToday.forEach(function(r){Object.keys(r.marks||{}).forEach(function(k){if(r.marks[k]==='A')attA++;else attP++})});
+  var attTot=attP+attA,attPct=attTot?attP/attTot*100:0;
+  tiles.push('<div class="monTile" style="animation-delay:385ms">'+donut(attPct,'Attendance today',attTot?Math.round(attPct)+'%':'–',attTot?('Present '+attP+' · Absent '+attA+' · '+attToday.length+' sessions'):'Not marked yet today')+'</div>');
+  var clsMap={};arr(db.students).forEach(function(x){var c=String(x.cls||'?');clsMap[c]=(clsMap[c]||0)+1});
+  var clsRows=Object.keys(clsMap).sort().map(function(c){return['Class '+c,clsMap[c]]});
+  tiles.push('<div class="monTile" style="animation-delay:420ms"><div class="monLab"><span>Class strength</span><b>'+arr(db.students).length+' students</b></div><div style="margin-top:8px">'+(clsRows.length?hbars(clsRows):'<div class="monSub">No students yet.</div>')+'</div><div class="monSub" style="margin-top:9px">Teachers '+arr(db.teachers).length+' · Admins '+arr(db.admins).length+'</div></div>');
+  var weekAgo=dayOff(-6),matWeek=mats.filter(function(m){return m.date>=weekAgo}).length;
+  var subjSet={};mats.forEach(function(m){if(m.subject)subjSet[m.subject]=1});
+  var typeMap={};mats.forEach(function(m){var t=String(m.type||'File');typeMap[t]=(typeMap[t]||0)+1});
+  var typeRows=Object.keys(typeMap).sort(function(a,b){return typeMap[b]-typeMap[a]}).slice(0,4).map(function(t){return[t,typeMap[t]]});
+  tiles.push('<div class="monTile" style="animation-delay:455ms"><div class="monLab"><span>Material library</span><b>'+matWeek+' this week</b></div><div class="monBig" data-count="'+mats.length+'">0</div><div class="monSub">'+Object.keys(subjSet).length+' subjects · '+fmtB(fileBytes)+' files</div>'+(typeRows.length?hbars(typeRows):'')+'</div>');
+  var tests=arr(db.tests),testsWeek=tests.filter(function(t){return t.date>=td&&t.date<=dayOff(7)}).length;
+  var marksEntries=0;Object.keys(db.marks||{}).forEach(function(k){marksEntries+=Object.keys(db.marks[k]||{}).length});
+  tiles.push('<div class="monTile" style="animation-delay:490ms"><div class="monLab"><span>Tests &amp; marks</span><b>'+testsWeek+' next 7 days</b></div><div class="monBig" data-count="'+tests.length+'">0</div><div class="monSub">Published '+tests.filter(function(t){return t.published}).length+' · Marks entries '+marksEntries+'</div></div>');
+  var online=arr(db.online),onToday=online.filter(function(o){return o.date===td}).length,onAhead=online.filter(function(o){return o.date>=td}).length;
+  var ttToday=arr(db.timetable).filter(function(x){return x.dow===new Date().getDay()}).length;
+  tiles.push('<div class="monTile" style="animation-delay:525ms"><div class="monLab"><span>Classes</span><b>'+onToday+' online today</b></div><div class="monBig" data-count="'+onAhead+'">0</div><div class="monSub">Online ahead · Timetable today '+ttToday+' · Recordings '+online.filter(function(o){return o.recording}).length+'</div></div>');
+  var fb=arr(db.feedback),fbNew=fb.filter(function(f){return f.status==='New'}).length,notices=arr(db.notices);
+  tiles.push('<div class="monTile" style="animation-delay:560ms"><div class="monLab"><span>Feedback &amp; notices</span><b>'+fbNew+' new</b></div><div class="monBig" data-count="'+fb.length+'">0</div><div class="monSub">Feedback total · Notices '+notices.length+(notices.length?' · Latest '+esc(notices.slice().sort(function(a,b){return a.date<b.date?1:-1})[0].date||''):'')+'</div></div>');
+  var login7=[];for(var di=6;di>=0;di--){var dd=dayOff(-di);login7.push([dd.slice(5),state.mon['logins_'+dd]||0])}
+  var peakH=hours.indexOf(maxH);
+  tiles.push('<div class="monTile" style="animation-delay:595ms"><div class="monLab"><span>Logins · 7 days</span><b>peak '+(maxH>0?peakH+':00':'–')+'</b></div><div class="monBars">'+login7.map(function(r){var mx7=Math.max(1,Math.max.apply(null,login7.map(function(x){return x[1]})));return '<i class="'+(r[1]===mx7&&r[1]>0?'hot':'')+'" style="height:'+Math.max(6,r[1]/mx7*100)+'%"></i>'}).join('')+'</div><div class="monSub">'+login7.map(function(r){return r[0]+' '+r[1]}).join(' · ')+'</div></div>');
+  var planTopics=0,planDone=0;Object.keys(db.plans||{}).forEach(function(k){arr((db.plans[k]||{}).topics).forEach(function(t){planTopics++;if(t.status==='Done')planDone++})});
+  tiles.push('<div class="monTile" style="animation-delay:630ms">'+donut(planTopics?planDone/planTopics*100:0,'Syllabus progress',planTopics?Math.round(planDone/planTopics*100)+'%':'–',planDone+' of '+planTopics+' topics done')+'</div>');
+  tiles.push('<div class="monTile wide" style="animation-delay:665ms"><div class="monLab"><span>Data volume by collection</span><b>'+fmtB(dbBytes)+' total data</b></div><div style="margin-top:6px">'+hbars(volumes(db))+'</div><div class="monSub" style="margin-top:9px">Live size in Firestore data (material files separate: '+fmtB(fileBytes)+')</div></div>');
+  var lastAudit=arr(db.audit).length?Math.max.apply(null,arr(db.audit).map(function(a){return a.ts||0})):0;
+  var conn=(navigator.connection&&(navigator.connection.effectiveType||''))||'';
+  var plat=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'';
+  tiles.push('<div class="monTile wide" style="animation-delay:700ms"><div class="monLab"><span>System health</span><b>'+(navigator.onLine?'online':'offline')+'</b></div><div class="monTech" style="margin-top:8px">push-server <b>'+esc(state.push)+'</b>'+(state.pushMs!=null?' · <b>'+state.pushMs+' ms</b>':'')+' · cache <b>iyeera-v146</b><br>records <b>'+records+'</b> · audit today <b>'+auditToday.length+'</b> · last change <b>'+(lastAudit?ago(lastAudit):'–')+'</b><br>device <b>'+esc(plat)+'</b> · screen <b>'+screen.width+'×'+screen.height+'</b>'+(conn?' · network <b>'+esc(conn)+'</b>':'')+'<br>updated <b>'+new Date().toLocaleTimeString()+'</b> · heartbeat 2.5 min · Developer only</div></div>');
   tiles.push('<div class="monTile wide" style="animation-delay:420ms"><div class="monLab"><span>Live users</span><b>'+live.length+' online</b></div>'+
    (live.length?live.slice(0,20).map(function(p){return '<div class="monRow"><span><span class="monDot"></span><b>'+esc(p.name||p.id)+'</b> <span style="color:#78716c">'+esc(p.id)+'</span></span><span style="color:#78716c">'+esc(p.role)+(p.cls?' · Class '+esc(p.cls):'')+' · '+ago(p.ts)+'</span></div>'}).join(''):'<div class="monSub" style="margin-top:12px">No one live right now. Users appear here within a minute of opening the app.</div>')+'</div>');
   var last=(state.mon['last_'+td]||[]).slice().sort(function(a,b){return b.ts-a.ts});
@@ -120,7 +162,7 @@ function startMon(){
   c.doc('zzpresence_v1').onSnapshot(function(d){state.presence=d.exists?d.data():{};renderMon()},function(){});
   c.doc('zzmonitor_v1').onSnapshot(function(d){state.mon=d.exists?d.data():{};renderMon()},function(){});
  }
- fetch('https://iyeera-push.iyeerainstitutebackend.workers.dev/health').then(function(r){state.push=r.ok?'online':'error';renderMon()}).catch(function(){state.push='offline';renderMon()});
+ var __t0=Date.now();fetch('https://iyeera-push.iyeerainstitutebackend.workers.dev/health').then(function(r){state.push=r.ok?'online':'error';state.pushMs=Date.now()-__t0;renderMon()}).catch(function(){state.push='offline';renderMon()});
 }
 function ensureDash(){
  var u=me(),view=document.getElementById('view');
