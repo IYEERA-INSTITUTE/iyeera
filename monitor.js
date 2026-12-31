@@ -1,4 +1,4 @@
-/* IYEERA Developer Monitor v1 — Developer only, invisible to all other roles.
+/* IYEERA Developer Monitor v2 — dashboard front page continuation — Developer only, invisible to all other roles.
    Presence heartbeat + login counters (zzpresence_v1 / zzmonitor_v1).
    Login/ID/password/data untouched. */
 (function(){
@@ -27,15 +27,19 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){las
 
 /* ---------- Developer dashboard ---------- */
 var css=document.createElement('style');css.textContent=
-'#monBtn{position:fixed;right:14px;bottom:92px;z-index:9990;border:0;border-radius:999px;padding:11px 16px;background:#1c1917;color:#fff;font:700 13px system-ui;box-shadow:0 10px 26px rgba(0,0,0,.28);cursor:pointer}'+
-'#monWrap{position:fixed;inset:0;z-index:9995;background:#e9e7e4;overflow:auto;padding:18px 14px 40px;font-family:system-ui,-apple-system,sans-serif;color:#1c1917}'+
-'.monHead{max-width:980px;margin:0 auto 14px;display:flex;justify-content:space-between;align-items:center}'+
-'.monHead h2{margin:0;font-size:24px;letter-spacing:-.5px}.monHead p{margin:3px 0 0;color:#78716c;font-size:13px}'+
-'.monX{border:0;width:42px;height:42px;border-radius:50%;background:#f5f4f2;font-size:18px;box-shadow:6px 6px 14px #d6d3d1,-6px -6px 14px #fff;cursor:pointer}'+
-'.monGrid{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}'+
+'#monDash{margin-top:14px;font-family:system-ui,-apple-system,sans-serif;color:#1c1917}'+
+'.monDashHead{display:flex;justify-content:space-between;align-items:baseline;margin:6px 2px 12px}.monDashHead h3{margin:0;font-size:20px;letter-spacing:-.4px}.monDashHead p{margin:0;color:#78716c;font-size:12px}'+
+'#view.monTheme .tiles{gap:14px}'+
+'#view.monTheme .tile,#view.monTheme .card{background:#f5f4f2;border:0;border-radius:24px;box-shadow:9px 9px 20px #d8d5d2,-9px -9px 20px #ffffff}'+
+'#view.monTheme .tile{padding:16px;min-height:118px;justify-content:center;opacity:0;transform:translateY(16px) scale(.97);animation:monIn .65s cubic-bezier(.2,.9,.25,1.15) forwards}'+
+'#view.monTheme .tile:nth-child(2){animation-delay:60ms}#view.monTheme .tile:nth-child(3){animation-delay:120ms}#view.monTheme .tile:nth-child(4){animation-delay:180ms}#view.monTheme .tile:nth-child(5){animation-delay:240ms}#view.monTheme .tile:nth-child(6){animation-delay:300ms}'+
+'#view.monTheme .tile b{font-size:40px;font-weight:800;letter-spacing:-1.5px;font-variant-numeric:tabular-nums}'+
+'#view.monTheme .tile span{font-size:12px;font-weight:700;color:#57534e}'+'#view.monTheme.monSettled .tile{animation:none;opacity:1;transform:none}'+
+'.monGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}'+
 '@media(max-width:720px){.monGrid{grid-template-columns:repeat(2,1fr)}}'+
 '.monTile{background:#f5f4f2;border-radius:24px;padding:16px;min-height:150px;box-shadow:9px 9px 20px #d8d5d2,-9px -9px 20px #ffffff;opacity:0;transform:translateY(16px) scale(.97);animation:monIn .65s cubic-bezier(.2,.9,.25,1.15) forwards}'+
 '@keyframes monIn{to{opacity:1;transform:none}}'+
+'.monGrid.settled .monTile{animation:none;opacity:1;transform:none}'+
 '.monTile.wide{grid-column:span 2}@media(max-width:720px){.monTile.wide{grid-column:span 2}}'+
 '.monLab{font-size:12px;font-weight:700;color:#57534e;display:flex;justify-content:space-between}.monLab b{color:#ea580c}'+
 '.monBig{font-size:40px;font-weight:800;letter-spacing:-1.5px;margin:8px 0 2px;font-variant-numeric:tabular-nums}'+
@@ -47,7 +51,7 @@ var css=document.createElement('style');css.textContent=
 '@keyframes monPulse{70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}'+
 '.monNeedle{transition:transform 1.4s cubic-bezier(.2,.9,.3,1.25);transform-origin:50% 88%}'+
 '.monRing{transition:stroke-dashoffset 1.4s cubic-bezier(.2,.9,.3,1)}'+
-'@media(prefers-reduced-motion:reduce){.monTile{animation:none;opacity:1;transform:none}.monNeedle,.monRing,.monBars i{transition:none}}';
+'@media(prefers-reduced-motion:reduce){.monTile,#view.monTheme .tile{animation:none;opacity:1;transform:none}.monNeedle,.monRing,.monBars i{transition:none}}';
 document.head.appendChild(css);
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function fmtB(b){if(b>=1073741824)return(b/1073741824).toFixed(2)+' GB';if(b>=1048576)return(b/1048576).toFixed(1)+' MB';if(b>=1024)return Math.round(b/1024)+' KB';return b+' B'}
@@ -74,17 +78,8 @@ function countUps(root){
   requestAnimationFrame(step);
  });
 }
-var unsubs=[];
-function closeMon(){unsubs.forEach(function(u){try{u()}catch(e){}});unsubs=[];var w=document.getElementById('monWrap');if(w)w.remove()}
-function openMon(){
- var u=me();if(!u||u.role!=='developer')return;
- closeMon();
- var w=document.createElement('div');w.id='monWrap';
- w.innerHTML='<div class="monHead"><div><h2>Monitor</h2><p>Live server usage · Developer only</p></div><button class="monX" id="monX" aria-label="Close">✕</button></div><div class="monGrid" id="monGrid"><div class="monTile wide"><div class="monLab"><span>Loading live data…</span></div></div></div>';
- document.body.appendChild(w);
- document.getElementById('monX').onclick=closeMon;
- var state={presence:{},mon:{},push:'checking…'};
- function render(){
+var state={presence:{},mon:{},push:'checking…'},monStarted=false,monSettled=false;
+function renderMon(){
   var grid=document.getElementById('monGrid');if(!grid)return;
   var db={};try{db=DB||{}}catch(e){}
   var now=Date.now(),people=Object.keys(state.presence).map(function(k){return state.presence[k]}).filter(function(p){return p&&p.id});
@@ -116,20 +111,34 @@ function openMon(){
   tiles.push('<div class="monTile" style="animation-delay:490ms"><div class="monLab"><span>Latest logins</span><b>today</b></div>'+
    (last.length?last.slice(0,6).map(function(p){return '<div class="monRow"><span><b>'+esc(p.name||p.id)+'</b></span><span style="color:#78716c">'+esc(p.role)+' · '+ago(p.ts)+'</span></div>'}).join(''):'<div class="monSub" style="margin-top:12px">No new login counted yet today.</div>')+'</div>');
   tiles.push('<div class="monTile wide" style="animation-delay:560ms"><div class="monLab"><span>Free limits</span><b>Firebase Spark</b></div><div class="monSub" style="margin-top:10px;line-height:1.9">Storage 1 GB · Reads 50,000/day · Writes 20,000/day · Deletes 20,000/day<br>Push (Cloudflare) 100,000 requests/day · FCM no per-message limit<br>Exact read/write counts live in Firebase Console; this page shows real app-side usage.</div></div>');
-  grid.innerHTML=tiles.join('');countUps(grid);
- }
- render();
+  grid.innerHTML=tiles.join('');if(monSettled){grid.classList.add('settled');grid.querySelectorAll('[data-count]').forEach(function(el){el.textContent=el.getAttribute('data-count')+(el.getAttribute('data-suf')||'')})}else{countUps(grid);setTimeout(function(){monSettled=true;var g=document.getElementById('monGrid');if(g)g.classList.add('settled')},1600)}
+}
+function startMon(){
+ if(monStarted)return;monStarted=true;
  var c=col();
  if(c){
-  unsubs.push(c.doc('zzpresence_v1').onSnapshot(function(d){state.presence=d.exists?d.data():{};render()},function(){}));
-  unsubs.push(c.doc('zzmonitor_v1').onSnapshot(function(d){state.mon=d.exists?d.data():{};render()},function(){}));
+  c.doc('zzpresence_v1').onSnapshot(function(d){state.presence=d.exists?d.data():{};renderMon()},function(){});
+  c.doc('zzmonitor_v1').onSnapshot(function(d){state.mon=d.exists?d.data():{};renderMon()},function(){});
  }
- fetch('https://iyeera-push.iyeerainstitutebackend.workers.dev/health').then(function(r){state.push=r.ok?'online':'error';render()}).catch(function(){state.push='offline';render()});
+ fetch('https://iyeera-push.iyeerainstitutebackend.workers.dev/health').then(function(r){state.push=r.ok?'online':'error';renderMon()}).catch(function(){state.push='offline';renderMon()});
 }
-function ensureBtn(){
- var u=me(),b=document.getElementById('monBtn');
- if(u&&u.role==='developer'){if(!b){b=document.createElement('button');b.id='monBtn';b.textContent='◉ Monitor';b.onclick=openMon;document.body.appendChild(b)}}
- else if(b)b.remove();
+function ensureDash(){
+ var u=me(),view=document.getElementById('view');
+ var onDash=false;try{onDash=typeof UI!=='undefined'&&UI.view==='dashboard'}catch(e){}
+ if(!u||u.role!=='developer'||!view||!onDash){
+  var old=document.getElementById('monDash');if(old)old.remove();
+  if(view)view.classList.remove('monTheme');
+  return;
+ }
+ var tiles=view.querySelector('.tiles');if(!tiles)return;
+ view.classList.add('monTheme');if(monSettled)view.classList.add('monSettled');
+ if(!document.getElementById('monDash')){
+  var sec=document.createElement('section');sec.id='monDash';
+  sec.innerHTML='<div class="monDashHead"><h3>Monitor</h3><p>Live server usage · Developer only</p></div><div class="monGrid" id="monGrid"><div class="monTile wide"><div class="monLab"><span>Loading live data…</span></div></div></div>';
+  tiles.parentNode.insertBefore(sec,tiles.nextSibling);
+  renderMon();
+ }
+ startMon();
 }
-setInterval(ensureBtn,1500);setTimeout(ensureBtn,800);
+setInterval(ensureDash,700);setTimeout(ensureDash,500);
 })();
