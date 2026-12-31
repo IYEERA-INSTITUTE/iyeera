@@ -204,3 +204,6 @@ try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('
 
 /* Notification permission prompt loader v1 (additive, UI only; Blaze push on hold) */
 try{setTimeout(function(){var __ntf1=document.createElement('script');__ntf1.src='notification.js?v=3';document.body.appendChild(__ntf1);},900);}catch(e){}
+
+/* Push registration loader v1 (additive, testOnly; login/ID untouched) */
+try{setTimeout(function(){var __pc=document.createElement('script');__pc.src='push-config.js?v=1';__pc.onload=function(){var __pj=document.createElement('script');__pj.src='push.js?v=1';document.body.appendChild(__pj);};document.body.appendChild(__pc);},1200);}catch(e){}
