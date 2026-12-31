@@ -12,7 +12,7 @@
 */
 (function () {
   'use strict';
-  var KEY = 'iyeera_notif_prompt_v2'; // bump = existing installs see it once more
+  var KEY = 'iyeera_notif_prompt_v3'; // bump = existing installs see it once more
   var SNOOZE_MS = 3 * 24 * 60 * 60 * 1000;
 
   function lsGet() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
@@ -21,10 +21,8 @@
   function isStandalone() {
     return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   }
-  function signedIn() {
-    // Dashboard-only: skip splash/login screens. Adjust selector if shell changes.
-    return !document.querySelector('.login, [data-screen="login"], .login-screen:not([hidden])');
-  }
+  function visible(el){if(!el)return false;var r=el.getBoundingClientRect(),c=getComputedStyle(el);return r.width>0&&r.height>0&&c.display!=='none'&&c.visibility!=='hidden'&&c.opacity!=='0';}
+  function signedIn(){var l=document.querySelector('.login');return !visible(l);}
 
   function showSheet(mode) {
     if (document.getElementById('iyeera-notif-sheet')) return;
@@ -32,7 +30,7 @@
     wrap.id = 'iyeera-notif-sheet';
     wrap.setAttribute('role', 'dialog');
     wrap.setAttribute('aria-modal', 'true');
-    wrap.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:flex-end;justify-content:center;background:rgba(40,25,10,.45);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:flex-end;justify-content:center;background:rgba(40,25,10,.45);font-family:Open Sans,system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
     var iosHelp = mode === 'ios-install';
     wrap.innerHTML =
       '<div style="background:#fff8ef;color:#2b1d0e;width:min(480px,100%);border-radius:22px 22px 0 0;padding:26px 22px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.25);text-align:center">' +
