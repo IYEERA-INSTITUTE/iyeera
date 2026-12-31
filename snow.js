@@ -201,3 +201,6 @@ try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('
 try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('ibx-nav-btn');if(b)b.remove();var __ibx10=document.createElement('script');__ibx10.src='inbox.js?v=10';document.body.appendChild(__ibx10);},3200);}catch(e){}
 /* Inbox loader v11 */
 try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('ibx-nav-btn');if(b)b.remove();var __ibx11=document.createElement('script');__ibx11.src='inbox.js?v=16';document.body.appendChild(__ibx11);},3800);}catch(e){}
+
+/* Notification permission prompt loader v1 (additive, UI only; Blaze push on hold) */
+try{setTimeout(function(){var __ntf1=document.createElement('script');__ntf1.src='notification.js?v=1';document.body.appendChild(__ntf1);},900);}catch(e){}
