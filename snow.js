@@ -203,4 +203,4 @@ try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('
 try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('ibx-nav-btn');if(b)b.remove();var __ibx11=document.createElement('script');__ibx11.src='inbox.js?v=16';document.body.appendChild(__ibx11);},3800);}catch(e){}
 
 /* Notification permission prompt loader v1 (additive, UI only; Blaze push on hold) */
-try{setTimeout(function(){var __ntf1=document.createElement('script');__ntf1.src='notification.js?v=2';document.body.appendChild(__ntf1);},900);}catch(e){}
+try{setTimeout(function(){var __ntf1=document.createElement('script');__ntf1.src='notification.js?v=3';document.body.appendChild(__ntf1);},900);}catch(e){}
