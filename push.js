@@ -55,12 +55,23 @@
       out.push(s.role === 'student' ? 'iyeera-students' : 'iyeera-parents');
       var stu = (db.students || []).find(function (x) { return x.id === s.id; });
       var ct = stu && classTopic(stu.cls); if (ct) out.push(ct);
+      // Subject topics: teacher material/class push reaches only the
+      // assigned class+subject students (and their parents).
+      if (stu && ct) {
+        var cn = ct.split('-').pop();
+        var subs = (db.subjects && db.subjects.length ? db.subjects
+          : ['Maths','Science','Social Science','English','Physics','Chemistry','Biology']);
+        subs.forEach(function (sub) {
+          var slug = String(sub).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+          if (slug) out.push('iyeera-c' + cn + '-' + slug);
+        });
+      }
     } else if (s.role === 'teacher') {
       out.push('iyeera-teachers');
       var t = (db.teachers || []).find(function (x) { return x.id === s.id; });
       ((t && t.classes) || []).forEach(function (c) { var ct2 = classTopic(c); if (ct2) out.push(ct2); });
     }
-    return [...new Set(out)].slice(0, 6);
+    return [...new Set(out)].slice(0, 14);
   }
 
   function loadScript(u) {
@@ -128,41 +139,31 @@
     if (!document.hidden) setTimeout(register, 800);
   });
 
-  /* Manual send for Admin/Developer test + later inbox hook.
-     Secret is asked once and kept only on that Admin device.
-     Developer is NEVER a selectable audience: do not add it to any
-     audience list/checkbox. Every announcement/material/notification
-     send MUST go through here (or Worker /send) so the Worker's automatic
-     developer copy always fires — no opt-out parameter exists. */
-  async function pushSend(payload) {
-    var s = session();
-    if (!s || (s.role !== 'admin' && s.role !== 'developer')) throw new Error('Admin only');
-    var secret = localStorage.getItem('iyeera.push.secret');
-    if (!secret) {
-      secret = prompt('Enter push send key (one time on this device)');
-      if (!secret) throw new Error('cancelled');
-      localStorage.setItem('iyeera.push.secret', secret);
+  /* Auto push by message-ID verification: no key, no prompt for
+     Admin/Teacher. Client sends only kind+id; the Worker reads the real
+     record from Firestore, verifies freshness and (for teacher material/
+     class) the teacher's assigned class+subject, then sends to exactly
+     that audience and always copies the hidden Developer topic.
+     Retries cover the short sync delay after save. Best-effort: the
+     in-app inbox/material/class already saved regardless. */
+  window.IYEERA_PUSH_NOTIFY = function (kind, id) {
+    var tries = 0;
+    function attempt() {
+      tries++;
+      return fetch(CFG.workerUrl + '/notify', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: kind, id: id }),
+      }).then(function (r) {
+        if (r.ok) return r.json().catch(function () { return { ok: true }; });
+        if (r.status === 404 && tries < 6)
+          return new Promise(function (res) { setTimeout(res, 2000); }).then(attempt);
+        throw new Error('push failed');
+      });
     }
-    payload.title = String(payload.title || 'IYEERA').slice(0, 120);
-    payload.body = String(payload.body || '').slice(0, 500);
-    var r = await fetch(CFG.workerUrl + '/send', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-push-secret': secret },
-      body: JSON.stringify(payload),
-    });
-    if (r.status === 401) localStorage.removeItem('iyeera.push.secret');
-    var d = await r.json().catch(function () { return {}; });
-    if (!r.ok || !d.ok) throw new Error('push failed');
-    return d;
-  }
-  window.IYEERA_PUSH_SEND = function (topic, title, body) {
-    if (topic === DEV_COPY_TOPIC) return Promise.reject(new Error('Invalid audience'));
-    return pushSend({ topic: topic, title: title, body: body });
+    return attempt();
   };
-  /* Admin inbox hook: audience+classes mapped server-side to one
-     deduplicated target; Worker always adds the hidden Developer copy.
-     Developer is never a selectable audience in this UI or payload. */
-  window.IYEERA_PUSH_SEND_AUDIENCE = function (audience, classes, title, body) {
-    return pushSend({ audience: audience, classes: classes || [], title: title, body: body });
+  // Back-compat name: old Admin inbox hook now uses ID verification.
+  window.IYEERA_PUSH_SEND_AUDIENCE = function () {
+    return Promise.reject(new Error('Use IYEERA_PUSH_NOTIFY'));
   };
 })();
