@@ -49,6 +49,7 @@
     // testOnly: ONLY the Admin device joins the test topic, so a test send
     // can never reach students/parents/teachers who already allowed push.
     if (CFG.testOnly) return s.role === 'admin' ? ['iyeera-test'] : [];
+    if (s.role === 'admin') return []; // sender device: no self push
     var db = localDB() || {}, out = ['iyeera-all'];
     if (s.role === 'student' || s.role === 'parent') {
       out.push(s.role === 'student' ? 'iyeera-students' : 'iyeera-parents');
@@ -133,22 +134,35 @@
      audience list/checkbox. Every announcement/material/notification
      send MUST go through here (or Worker /send) so the Worker's automatic
      developer copy always fires — no opt-out parameter exists. */
-  window.IYEERA_PUSH_SEND = async function (topic, title, body) {
+  async function pushSend(payload) {
     var s = session();
     if (!s || (s.role !== 'admin' && s.role !== 'developer')) throw new Error('Admin only');
-    if (topic === DEV_COPY_TOPIC) throw new Error('Invalid audience');
     var secret = localStorage.getItem('iyeera.push.secret');
     if (!secret) {
       secret = prompt('Enter push send key (one time on this device)');
       if (!secret) throw new Error('cancelled');
       localStorage.setItem('iyeera.push.secret', secret);
     }
+    payload.title = String(payload.title || 'IYEERA').slice(0, 120);
+    payload.body = String(payload.body || '').slice(0, 500);
     var r = await fetch(CFG.workerUrl + '/send', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-push-secret': secret },
-      body: JSON.stringify({ topic: topic, title: title, body: body }),
+      body: JSON.stringify(payload),
     });
     if (r.status === 401) localStorage.removeItem('iyeera.push.secret');
-    return r.json();
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok || !d.ok) throw new Error('push failed');
+    return d;
+  }
+  window.IYEERA_PUSH_SEND = function (topic, title, body) {
+    if (topic === DEV_COPY_TOPIC) return Promise.reject(new Error('Invalid audience'));
+    return pushSend({ topic: topic, title: title, body: body });
+  };
+  /* Admin inbox hook: audience+classes mapped server-side to one
+     deduplicated target; Worker always adds the hidden Developer copy.
+     Developer is never a selectable audience in this UI or payload. */
+  window.IYEERA_PUSH_SEND_AUDIENCE = function (audience, classes, title, body) {
+    return pushSend({ audience: audience, classes: classes || [], title: title, body: body });
   };
 })();

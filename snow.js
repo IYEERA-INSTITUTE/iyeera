@@ -200,10 +200,10 @@ try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('
 /* Inbox loader v10 */
 try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('ibx-nav-btn');if(b)b.remove();var __ibx10=document.createElement('script');__ibx10.src='inbox.js?v=10';document.body.appendChild(__ibx10);},3200);}catch(e){}
 /* Inbox loader v11 */
-try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('ibx-nav-btn');if(b)b.remove();var __ibx11=document.createElement('script');__ibx11.src='inbox.js?v=16';document.body.appendChild(__ibx11);},3800);}catch(e){}
+try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('ibx-nav-btn');if(b)b.remove();var __ibx11=document.createElement('script');__ibx11.src='inbox.js?v=17';document.body.appendChild(__ibx11);},3800);}catch(e){}
 
 /* Notification permission prompt loader v1 (additive, UI only; Blaze push on hold) */
 try{setTimeout(function(){var __ntf1=document.createElement('script');__ntf1.src='notification.js?v=3';document.body.appendChild(__ntf1);},900);}catch(e){}
 
 /* Push registration loader v1 (additive, testOnly; login/ID untouched) */
-try{setTimeout(function(){var __pc=document.createElement('script');__pc.src='push-config.js?v=1';__pc.onload=function(){var __pj=document.createElement('script');__pj.src='push.js?v=1';document.body.appendChild(__pj);};document.body.appendChild(__pc);},1200);}catch(e){}
+try{setTimeout(function(){var __pc=document.createElement('script');__pc.src='push-config.js?v=2';__pc.onload=function(){var __pj=document.createElement('script');__pj.src='push.js?v=2';document.body.appendChild(__pj);};document.body.appendChild(__pc);},1200);}catch(e){}
