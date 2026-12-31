@@ -208,8 +208,8 @@ try{setTimeout(function(){var __ntf1=document.createElement('script');__ntf1.src
 /* Push registration loader v1 (additive, testOnly; login/ID untouched) */
 try{setTimeout(function(){var __pc=document.createElement('script');__pc.src='push-config.js?v=2';__pc.onload=function(){var __pj=document.createElement('script');__pj.src='push.js?v=2';document.body.appendChild(__pj);};document.body.appendChild(__pc);},1200);}catch(e){}
 /* Auto push message-ID verification loader v3 (additive) */
-try{setTimeout(function(){var __pc3=document.createElement('script');__pc3.src='push-config.js?v=2';__pc3.onload=function(){var __pj3=document.createElement('script');__pj3.src='push.js?v=3';document.body.appendChild(__pj3);};document.body.appendChild(__pc3);},1500);}catch(e){}
-try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('ibx-nav-btn');if(b)b.remove();var __ibx19=document.createElement('script');__ibx19.src='inbox.js?v=20';document.body.appendChild(__ibx19);},4400);}catch(e){}
+try{setTimeout(function(){var __pc3=document.createElement('script');__pc3.src='push-config.js?v=2';__pc3.onload=function(){var __pj3=document.createElement('script');__pj3.src='push.js?v=4';document.body.appendChild(__pj3);};document.body.appendChild(__pc3);},1500);}catch(e){}
+try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('ibx-nav-btn');if(b)b.remove();var __ibx19=document.createElement('script');__ibx19.src='inbox.js?v=21';document.body.appendChild(__ibx19);},4400);}catch(e){}
 
 /* Smooth motion layer + Developer Monitor: load IMMEDIATELY (no delay)
    so the old tile design never flashes before the Monitor theme. */

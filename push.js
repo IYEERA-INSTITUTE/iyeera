@@ -69,9 +69,32 @@
     } else if (s.role === 'teacher') {
       out.push('iyeera-teachers');
       var t = (db.teachers || []).find(function (x) { return x.id === s.id; });
-      ((t && t.classes) || []).forEach(function (c) { var ct2 = classTopic(c); if (ct2) out.push(ct2); });
+      ((t && t.classes) || []).forEach(function (c) {
+        var ct2 = classTopic(c); if (!ct2) return;
+        out.push(ct2);
+        // Teacher-only class topic: Admin "All subjects" for this class.
+        out.push('iyeera-tclass-' + ct2.split('-').pop());
+      });
+      // Teacher-only class+subject topics from the assigned pairs, so an
+      // Admin/Developer inbox message ticked e.g. 9th Maths reaches only
+      // the teacher assigned 9th Maths (separate from student topics, so
+      // a teacher never gets a self-push for their own material/class).
+      if (t) {
+        var tsubs = Array.isArray(t.subjects) && t.subjects.length ? t.subjects
+          : (t.subject ? [t.subject] : []);
+        tsubs.forEach(function (sub) {
+          var slug = String(sub).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+          if (!slug) return;
+          var tcls = (t.assign && typeof t.assign === 'object' && Array.isArray(t.assign[sub]))
+            ? t.assign[sub] : (t.classes || []);
+          tcls.forEach(function (c) {
+            var ct3 = classTopic(c);
+            if (ct3) out.push('iyeera-tc' + ct3.split('-').pop() + '-' + slug);
+          });
+        });
+      }
     }
-    return [...new Set(out)].slice(0, 14);
+    return [...new Set(out)].slice(0, 28);
   }
 
   function loadScript(u) {
