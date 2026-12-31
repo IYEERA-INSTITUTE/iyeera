@@ -211,5 +211,7 @@ try{setTimeout(function(){var __pc=document.createElement('script');__pc.src='pu
 try{setTimeout(function(){var __pc3=document.createElement('script');__pc3.src='push-config.js?v=2';__pc3.onload=function(){var __pj3=document.createElement('script');__pj3.src='push.js?v=3';document.body.appendChild(__pj3);};document.body.appendChild(__pc3);},1500);}catch(e){}
 try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('ibx-nav-btn');if(b)b.remove();var __ibx19=document.createElement('script');__ibx19.src='inbox.js?v=20';document.body.appendChild(__ibx19);},4400);}catch(e){}
 
-/* Developer Monitor loader v3 (Developer only inside monitor.js) */
-try{setTimeout(function(){var __mon=document.createElement('script');__mon.src='monitor.js?v=3';document.body.appendChild(__mon);},1800);}catch(e){}
+/* Smooth motion layer + Developer Monitor: load IMMEDIATELY (no delay)
+   so the old tile design never flashes before the Monitor theme. */
+try{var __sm=document.createElement('script');__sm.src='smooth.js?v=1';document.body.appendChild(__sm);}catch(e){}
+try{var __mon=document.createElement('script');__mon.src='monitor.js?v=3';document.body.appendChild(__mon);}catch(e){}
