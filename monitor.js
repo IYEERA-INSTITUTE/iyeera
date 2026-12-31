@@ -1,0 +1,135 @@
+/* IYEERA Developer Monitor v1 — Developer only, invisible to all other roles.
+   Presence heartbeat + login counters (zzpresence_v1 / zzmonitor_v1).
+   Login/ID/password/data untouched. */
+(function(){
+'use strict';
+if(window.__iyeeraMonitor)return;window.__iyeeraMonitor=1;
+function col(){try{var sy=null;try{sy=SY}catch(e){}if(sy&&sy.col)return sy.col;if(!window.firebase||!firebase.firestore)return null;var app=firebase.apps&&firebase.apps.length?firebase.app():firebase.initializeApp(window.IYEERA_FIREBASE);return firebase.firestore(app).collection('iyeera')}catch(e){return null}}
+function sess(){try{var s=JSON.parse(localStorage.getItem('iyeera.sess')||'null');return s&&s.id?s:null}catch(e){return null}}
+function me(){try{if(typeof UI!=='undefined'&&UI.user)return{id:UI.user.id,role:UI.role,name:UI.user.name||'',cls:UI.user.cls||''}}catch(e){}var s=sess();return s?{id:s.id,role:s.role,name:'',cls:''}:null}
+function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+var lastBeat=0,lastId='';
+function beat(){
+ var u=me();if(!u||document.hidden)return;var c=col();if(!c)return;
+ var now=Date.now();if(u.id===lastId&&now-lastBeat<150000)return;lastBeat=now;
+ var first=u.id!==lastId;lastId=u.id;
+ var rec={};rec['u_'+u.id.replace(/[^A-Za-z0-9]/g,'_')]={id:u.id,role:u.role,name:u.name,cls:u.cls,ts:now};
+ c.doc('zzpresence_v1').set(rec,{merge:true}).catch(function(){});
+ if(first){
+  try{if(sessionStorage.getItem('iyeera.mon.login')===u.id+today())return;sessionStorage.setItem('iyeera.mon.login',u.id+today())}catch(e){}
+  var inc=firebase.firestore.FieldValue.increment(1),o={};o['logins_'+today()]=inc;o['logins_'+today()+'_'+u.role]=inc;
+  o['last_'+today()]=firebase.firestore.FieldValue.arrayUnion({id:u.id,role:u.role,name:u.name,cls:u.cls,ts:now});
+  c.doc('zzmonitor_v1').set(o,{merge:true}).catch(function(){});
+ }
+}
+setInterval(beat,30000);setTimeout(beat,2500);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){lastBeat=0;beat()}});
+
+/* ---------- Developer dashboard ---------- */
+var css=document.createElement('style');css.textContent=
+'#monBtn{position:fixed;right:14px;bottom:92px;z-index:9990;border:0;border-radius:999px;padding:11px 16px;background:#1c1917;color:#fff;font:700 13px system-ui;box-shadow:0 10px 26px rgba(0,0,0,.28);cursor:pointer}'+
+'#monWrap{position:fixed;inset:0;z-index:9995;background:#e9e7e4;overflow:auto;padding:18px 14px 40px;font-family:system-ui,-apple-system,sans-serif;color:#1c1917}'+
+'.monHead{max-width:980px;margin:0 auto 14px;display:flex;justify-content:space-between;align-items:center}'+
+'.monHead h2{margin:0;font-size:24px;letter-spacing:-.5px}.monHead p{margin:3px 0 0;color:#78716c;font-size:13px}'+
+'.monX{border:0;width:42px;height:42px;border-radius:50%;background:#f5f4f2;font-size:18px;box-shadow:6px 6px 14px #d6d3d1,-6px -6px 14px #fff;cursor:pointer}'+
+'.monGrid{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}'+
+'@media(max-width:720px){.monGrid{grid-template-columns:repeat(2,1fr)}}'+
+'.monTile{background:#f5f4f2;border-radius:24px;padding:16px;min-height:150px;box-shadow:9px 9px 20px #d8d5d2,-9px -9px 20px #ffffff;opacity:0;transform:translateY(16px) scale(.97);animation:monIn .65s cubic-bezier(.2,.9,.25,1.15) forwards}'+
+'@keyframes monIn{to{opacity:1;transform:none}}'+
+'.monTile.wide{grid-column:span 2}@media(max-width:720px){.monTile.wide{grid-column:span 2}}'+
+'.monLab{font-size:12px;font-weight:700;color:#57534e;display:flex;justify-content:space-between}.monLab b{color:#ea580c}'+
+'.monBig{font-size:40px;font-weight:800;letter-spacing:-1.5px;margin:8px 0 2px;font-variant-numeric:tabular-nums}'+
+'.monSub{font-size:12px;color:#78716c;line-height:1.5}'+
+'.monBars{display:flex;align-items:flex-end;gap:7px;height:74px;margin-top:12px}.monBars i{flex:1;border-radius:7px 7px 3px 3px;background:#d6d3d1;min-height:5px;transition:height 1s cubic-bezier(.2,.9,.3,1.2)}.monBars i.hot{background:#f97316}'+
+'.monHeat{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:14px}.monHeat i{aspect-ratio:1;border-radius:7px;background:#e7e5e4;box-shadow:inset 2px 2px 5px #d6d3d1,inset -2px -2px 5px #fff}.monHeat i.on{background:#fb923c}.monHeat i.max{background:#ea580c}'+
+'.monRow{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid #e7e5e4;font-size:13px}.monRow:last-child{border:0}'+
+'.monDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:7px;box-shadow:0 0 0 0 rgba(34,197,94,.5);animation:monPulse 1.8s infinite}'+
+'@keyframes monPulse{70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}'+
+'.monNeedle{transition:transform 1.4s cubic-bezier(.2,.9,.3,1.25);transform-origin:50% 88%}'+
+'.monRing{transition:stroke-dashoffset 1.4s cubic-bezier(.2,.9,.3,1)}'+
+'@media(prefers-reduced-motion:reduce){.monTile{animation:none;opacity:1;transform:none}.monNeedle,.monRing,.monBars i{transition:none}}';
+document.head.appendChild(css);
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function fmtB(b){if(b>=1073741824)return(b/1073741824).toFixed(2)+' GB';if(b>=1048576)return(b/1048576).toFixed(1)+' MB';if(b>=1024)return Math.round(b/1024)+' KB';return b+' B'}
+function ago(ts){var s=Math.max(0,Math.round((Date.now()-ts)/1000));if(s<60)return'now';if(s<3600)return Math.round(s/60)+' min ago';return Math.round(s/3600)+' hr ago'}
+function gauge(pct,label,val,sub){
+ var ang=-90+Math.min(100,pct)*1.8;
+ return '<div class="monLab"><span>'+label+'</span><b>'+pct.toFixed(1)+'%</b></div>'+
+ '<svg viewBox="0 0 120 78" style="width:100%;max-width:170px;display:block;margin:4px auto 0"><path d="M12 68 A52 52 0 0 1 108 68" fill="none" stroke="#e7e5e4" stroke-width="11" stroke-linecap="round"/>'+
+ '<path d="M12 68 A52 52 0 0 1 108 68" fill="none" stroke="#f97316" stroke-width="11" stroke-linecap="round" stroke-dasharray="164" stroke-dashoffset="'+(164-Math.min(100,pct)*1.64)+'"/>'+
+ '<g class="monNeedle" style="transform:rotate('+ang+'deg)"><line x1="60" y1="68" x2="60" y2="30" stroke="#1c1917" stroke-width="3.5" stroke-linecap="round"/></g><circle cx="60" cy="68" r="6" fill="#1c1917"/></svg>'+
+ '<div style="text-align:center"><div class="monBig" style="font-size:26px;margin:0">'+val+'</div><div class="monSub">'+sub+'</div></div>';
+}
+function donut(pct,label,val,sub){
+ var c=2*Math.PI*34;
+ return '<div class="monLab"><span>'+label+'</span><b>'+Math.round(pct)+'%</b></div>'+
+ '<svg viewBox="0 0 90 90" style="width:104px;display:block;margin:8px auto 0"><circle cx="45" cy="45" r="34" fill="none" stroke="#e7e5e4" stroke-width="11"/>'+
+ '<circle class="monRing" cx="45" cy="45" r="34" fill="none" stroke="#22c55e" stroke-width="11" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+(c*(1-Math.min(1,pct/100)))+'" transform="rotate(-90 45 45)"/>'+
+ '<text x="45" y="52" text-anchor="middle" font-size="21" font-weight="800" fill="#1c1917">'+val+'</text></svg><div class="monSub" style="text-align:center">'+sub+'</div>';
+}
+function countUps(root){
+ root.querySelectorAll('[data-count]').forEach(function(el,i){
+  var to=parseFloat(el.getAttribute('data-count')),dec=(el.getAttribute('data-count').split('.')[1]||'').length,suf=el.getAttribute('data-suf')||'',t0=performance.now()+i*90;
+  function step(t){var k=Math.min(1,Math.max(0,(t-t0)/950));k=1-Math.pow(1-k,3);el.textContent=(to*k).toFixed(dec)+suf;if(k<1)requestAnimationFrame(step)}
+  requestAnimationFrame(step);
+ });
+}
+var unsubs=[];
+function closeMon(){unsubs.forEach(function(u){try{u()}catch(e){}});unsubs=[];var w=document.getElementById('monWrap');if(w)w.remove()}
+function openMon(){
+ var u=me();if(!u||u.role!=='developer')return;
+ closeMon();
+ var w=document.createElement('div');w.id='monWrap';
+ w.innerHTML='<div class="monHead"><div><h2>Monitor</h2><p>Live server usage · Developer only</p></div><button class="monX" id="monX" aria-label="Close">✕</button></div><div class="monGrid" id="monGrid"><div class="monTile wide"><div class="monLab"><span>Loading live data…</span></div></div></div>';
+ document.body.appendChild(w);
+ document.getElementById('monX').onclick=closeMon;
+ var state={presence:{},mon:{},push:'checking…'};
+ function render(){
+  var grid=document.getElementById('monGrid');if(!grid)return;
+  var db={};try{db=DB||{}}catch(e){}
+  var now=Date.now(),people=Object.keys(state.presence).map(function(k){return state.presence[k]}).filter(function(p){return p&&p.id});
+  var live=people.filter(function(p){return now-p.ts<300000}).sort(function(a,b){return b.ts-a.ts});
+  var seenToday=people.filter(function(p){return new Date(p.ts).toDateString()===new Date().toDateString()});
+  var td=today(),logins=state.mon['logins_'+td]||0;
+  var roles=['student','parent','teacher','admin'].map(function(r){return[r,state.mon['logins_'+td+'_'+r]||0]});
+  var maxRole=Math.max(1,Math.max.apply(null,roles.map(function(r){return r[1]})));
+  var mats=db.materials||[],fileBytes=mats.reduce(function(a,m){return a+(m.fsize||0)},0);
+  var upToday=mats.filter(function(m){return m.date===td}).reduce(function(a,m){return a+(m.fsize||0)},0);
+  var dbBytes=0;try{dbBytes=JSON.stringify(db).length}catch(e){}
+  var storage=fileBytes+dbBytes,storagePct=storage/1073741824*100;
+  var totalUsers=(db.students||[]).length*2+(db.teachers||[]).length+(db.admins||[]).length;
+  var auditToday=(db.audit||[]).filter(function(a){return new Date(a.ts).toDateString()===new Date().toDateString()});
+  var hours=new Array(24).fill(0);auditToday.forEach(function(a){hours[new Date(a.ts).getHours()]++});
+  var maxH=Math.max(1,Math.max.apply(null,hours));
+  var heat=hours.map(function(h){return '<i class="'+(h===maxH&&h>0?'max':h>0?'on':'')+'" title="'+h+'"></i>'}).join('');
+  var records=(db.students||[]).length+(db.teachers||[]).length+mats.length+(db.tests||[]).length+(db.notices||[]).length+(db.feedback||[]).length;
+  var tiles=[];
+  tiles.push('<div class="monTile" style="animation-delay:0ms">'+gauge(storagePct,'Storage · free 1 GB',fmtB(storage),fmtB(1073741824-storage)+' free · files '+fmtB(fileBytes)+' · data '+fmtB(dbBytes))+'</div>');
+  tiles.push('<div class="monTile" style="animation-delay:70ms">'+donut(totalUsers?live.length/totalUsers*100:0,'Live now',live.length,'of '+totalUsers+' accounts · seen today '+seenToday.length)+'</div>');
+  tiles.push('<div class="monTile" style="animation-delay:140ms"><div class="monLab"><span>Logins today</span><b>'+td+'</b></div><div class="monBig" data-count="'+logins+'">0</div><div class="monSub">Counting from Monitor start. Each device session once.</div><div class="monBars">'+roles.map(function(r){return '<i class="'+(r[1]===maxRole&&r[1]>0?'hot':'')+'" style="height:'+Math.max(6,r[1]/maxRole*100)+'%"></i>'}).join('')+'</div><div class="monSub">'+roles.map(function(r){return r[0]+' '+r[1]}).join(' · ')+'</div></div>');
+  tiles.push('<div class="monTile" style="animation-delay:210ms"><div class="monLab"><span>Upload today</span><b>'+mats.filter(function(m){return m.date===td}).length+' files</b></div><div class="monBig" data-count="'+(upToday/1048576).toFixed(2)+'" data-suf=" MB">0</div><div class="monSub">Material uploaded today. Total files '+mats.length+' · '+fmtB(fileBytes)+'</div></div>');
+  tiles.push('<div class="monTile" style="animation-delay:280ms"><div class="monLab"><span>Activity today</span><b>'+auditToday.length+' actions</b></div><div class="monHeat">'+heat+'</div><div class="monSub" style="margin-top:9px">Hour by hour · darker = busier</div></div>');
+  tiles.push('<div class="monTile" style="animation-delay:350ms"><div class="monLab"><span>Push server</span><b>'+esc(state.push)+'</b></div><div class="monBig" data-count="'+records+'">0</div><div class="monSub">Records · students '+(db.students||[]).length+' · teachers '+(db.teachers||[]).length+' · tests '+(db.tests||[]).length+'</div></div>');
+  tiles.push('<div class="monTile wide" style="animation-delay:420ms"><div class="monLab"><span>Live users</span><b>'+live.length+' online</b></div>'+
+   (live.length?live.slice(0,20).map(function(p){return '<div class="monRow"><span><span class="monDot"></span><b>'+esc(p.name||p.id)+'</b> <span style="color:#78716c">'+esc(p.id)+'</span></span><span style="color:#78716c">'+esc(p.role)+(p.cls?' · Class '+esc(p.cls):'')+' · '+ago(p.ts)+'</span></div>'}).join(''):'<div class="monSub" style="margin-top:12px">No one live right now. Users appear here within a minute of opening the app.</div>')+'</div>');
+  var last=(state.mon['last_'+td]||[]).slice().sort(function(a,b){return b.ts-a.ts});
+  tiles.push('<div class="monTile" style="animation-delay:490ms"><div class="monLab"><span>Latest logins</span><b>today</b></div>'+
+   (last.length?last.slice(0,6).map(function(p){return '<div class="monRow"><span><b>'+esc(p.name||p.id)+'</b></span><span style="color:#78716c">'+esc(p.role)+' · '+ago(p.ts)+'</span></div>'}).join(''):'<div class="monSub" style="margin-top:12px">No new login counted yet today.</div>')+'</div>');
+  tiles.push('<div class="monTile wide" style="animation-delay:560ms"><div class="monLab"><span>Free limits</span><b>Firebase Spark</b></div><div class="monSub" style="margin-top:10px;line-height:1.9">Storage 1 GB · Reads 50,000/day · Writes 20,000/day · Deletes 20,000/day<br>Push (Cloudflare) 100,000 requests/day · FCM no per-message limit<br>Exact read/write counts live in Firebase Console; this page shows real app-side usage.</div></div>');
+  grid.innerHTML=tiles.join('');countUps(grid);
+ }
+ render();
+ var c=col();
+ if(c){
+  unsubs.push(c.doc('zzpresence_v1').onSnapshot(function(d){state.presence=d.exists?d.data():{};render()},function(){}));
+  unsubs.push(c.doc('zzmonitor_v1').onSnapshot(function(d){state.mon=d.exists?d.data():{};render()},function(){}));
+ }
+ fetch('https://iyeera-push.iyeerainstitutebackend.workers.dev/health').then(function(r){state.push=r.ok?'online':'error';render()}).catch(function(){state.push='offline';render()});
+}
+function ensureBtn(){
+ var u=me(),b=document.getElementById('monBtn');
+ if(u&&u.role==='developer'){if(!b){b=document.createElement('button');b.id='monBtn';b.textContent='◉ Monitor';b.onclick=openMon;document.body.appendChild(b)}}
+ else if(b)b.remove();
+}
+setInterval(ensureBtn,1500);setTimeout(ensureBtn,800);
+})();
