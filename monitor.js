@@ -1,4 +1,4 @@
-/* IYEERA Developer Monitor v3 — live tech data tiles — dashboard front page continuation — Developer only, invisible to all other roles.
+/* IYEERA Developer Monitor v4 — auto-refresh (15s + DB-change + manual Refresh), same theme — live tech data tiles — dashboard front page continuation — Developer only, invisible to all other roles.
    Presence heartbeat + login counters (zzpresence_v1 / zzmonitor_v1).
    Login/ID/password/data untouched. */
 (function(){
@@ -41,7 +41,7 @@ var css=document.createElement('style');css.textContent=
 '@keyframes monIn{to{opacity:1;transform:none}}'+
 '.monGrid.settled .monTile{animation:none;opacity:1;transform:none}'+
 '.monTile.wide{grid-column:span 2}@media(max-width:720px){.monTile.wide{grid-column:span 2}}'+
-'.monLab{font-size:12px;font-weight:700;color:#57534e;display:flex;justify-content:space-between}.monLab b{color:#ea580c}'+
+'.monRefresh{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:800;color:#ea580c;background:#f5f4f2;border-radius:999px;padding:8px 16px;box-shadow:5px 5px 12px #d8d5d2,-5px -5px 12px #ffffff;transition:transform .25s cubic-bezier(.2,.9,.3,1.2),box-shadow .25s}.monRefresh:active{transform:scale(.94);box-shadow:inset 4px 4px 9px #d8d5d2,inset -4px -4px 9px #ffffff}.monRefresh.spin{animation:monSpin .7s linear}@keyframes monSpin{to{transform:rotate(360deg)}}'+'.monLab{font-size:12px;font-weight:700;color:#57534e;display:flex;justify-content:space-between}.monLab b{color:#ea580c}'+
 '.monBig{font-size:40px;font-weight:800;letter-spacing:-1.5px;margin:8px 0 2px;font-variant-numeric:tabular-nums}'+
 '.monSub{font-size:12px;color:#78716c;line-height:1.5}'+
 '.monBars{display:flex;align-items:flex-end;gap:7px;height:74px;margin-top:12px}.monBars i{flex:1;border-radius:7px 7px 3px 3px;background:#d6d3d1;min-height:5px;transition:height 1s cubic-bezier(.2,.9,.3,1.2)}.monBars i.hot{background:#f97316}'+
@@ -78,7 +78,7 @@ function countUps(root){
   requestAnimationFrame(step);
  });
 }
-var state={presence:{},mon:{},push:'checking…',pushMs:null},volCache={at:0,rows:[]},monStarted=false,monSettled=false;
+var state={presence:{},mon:{},push:'checking…',pushMs:null},volCache={at:0,rows:[]},monStarted=false,monSettled=false,lastRender=0,lastHealth=0,lastSig='';
 
 function arr(x){return Array.isArray(x)?x:[]}
 function dayOff(n){var d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -89,8 +89,12 @@ function volumes(db){
  var rows=keys.map(function(k){var n=0;try{n=JSON.stringify(db[k[0]]||[]).length}catch(e){}return[k[1],n,fmtB(n)]});
  volCache={at:Date.now(),rows:rows};return rows;
 }
+
+function dbSig(){try{var db=DB||{};var a=arr(db.audit);return [arr(db.students).length,arr(db.teachers).length,arr(db.admins).length,arr(db.materials).length,arr(db.tests).length,arr(db.notices).length,arr(db.feedback).length,arr(db.attendance).length,arr(db.online).length,a.length,a.length?(a[a.length-1].ts||0):0,Object.keys(db.marks||{}).length].join('|')}catch(e){return ''}}
+function checkHealth(){lastHealth=Date.now();var t0=Date.now();fetch('https://iyeera-push.iyeerainstitutebackend.workers.dev/health').then(function(r){state.push=r.ok?'online':'error';state.pushMs=Date.now()-t0;renderMon()}).catch(function(){state.push='offline';state.pushMs=null;renderMon()})}
+function refreshMon(manual){lastBeat=0;beat();volCache.at=0;lastSig=dbSig();renderMon();if(manual||Date.now()-lastHealth>60000)checkHealth();var u=document.getElementById('monUpdated');if(u)u.textContent='Updated '+new Date().toLocaleTimeString()+' · auto 15s';}
 function renderMon(){
-  var grid=document.getElementById('monGrid');if(!grid)return;
+  var grid=document.getElementById('monGrid');if(!grid)return;lastRender=Date.now();
   var db={};try{db=DB||{}}catch(e){}
   var now=Date.now(),people=Object.keys(state.presence).map(function(k){return state.presence[k]}).filter(function(p){return p&&p.id});
   var live=people.filter(function(p){return now-p.ts<300000}).sort(function(a,b){return b.ts-a.ts});
@@ -146,7 +150,7 @@ function renderMon(){
   var lastAudit=arr(db.audit).length?Math.max.apply(null,arr(db.audit).map(function(a){return a.ts||0})):0;
   var conn=(navigator.connection&&(navigator.connection.effectiveType||''))||'';
   var plat=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'';
-  tiles.push('<div class="monTile wide" style="animation-delay:700ms"><div class="monLab"><span>System health</span><b>'+(navigator.onLine?'online':'offline')+'</b></div><div class="monTech" style="margin-top:8px">push-server <b>'+esc(state.push)+'</b>'+(state.pushMs!=null?' · <b>'+state.pushMs+' ms</b>':'')+' · cache <b>iyeera-v146</b><br>records <b>'+records+'</b> · audit today <b>'+auditToday.length+'</b> · last change <b>'+(lastAudit?ago(lastAudit):'–')+'</b><br>device <b>'+esc(plat)+'</b> · screen <b>'+screen.width+'×'+screen.height+'</b>'+(conn?' · network <b>'+esc(conn)+'</b>':'')+'<br>updated <b>'+new Date().toLocaleTimeString()+'</b> · heartbeat 2.5 min · Developer only</div></div>');
+  tiles.push('<div class="monTile wide" style="animation-delay:700ms"><div class="monLab"><span>System health</span><b>'+(navigator.onLine?'online':'offline')+'</b></div><div class="monTech" style="margin-top:8px">push-server <b>'+esc(state.push)+'</b>'+(state.pushMs!=null?' · <b>'+state.pushMs+' ms</b>':'')+' · cache <b>iyeera-v149</b><br>records <b>'+records+'</b> · audit today <b>'+auditToday.length+'</b> · last change <b>'+(lastAudit?ago(lastAudit):'–')+'</b><br>device <b>'+esc(plat)+'</b> · screen <b>'+screen.width+'×'+screen.height+'</b>'+(conn?' · network <b>'+esc(conn)+'</b>':'')+'<br>updated <b>'+new Date().toLocaleTimeString()+'</b> · auto-refresh 15s · Developer only</div></div>');
   tiles.push('<div class="monTile wide" style="animation-delay:420ms"><div class="monLab"><span>Live users</span><b>'+live.length+' online</b></div>'+
    (live.length?live.slice(0,20).map(function(p){return '<div class="monRow"><span><span class="monDot"></span><b>'+esc(p.name||p.id)+'</b> <span style="color:#78716c">'+esc(p.id)+'</span></span><span style="color:#78716c">'+esc(p.role)+(p.cls?' · Class '+esc(p.cls):'')+' · '+ago(p.ts)+'</span></div>'}).join(''):'<div class="monSub" style="margin-top:12px">No one live right now. Users appear here within a minute of opening the app.</div>')+'</div>');
   var last=(state.mon['last_'+td]||[]).slice().sort(function(a,b){return b.ts-a.ts});
@@ -156,13 +160,12 @@ function renderMon(){
   grid.innerHTML=tiles.join('');if(monSettled){grid.classList.add('settled');grid.querySelectorAll('[data-count]').forEach(function(el){el.textContent=el.getAttribute('data-count')+(el.getAttribute('data-suf')||'')})}else{countUps(grid);setTimeout(function(){monSettled=true;var g=document.getElementById('monGrid');if(g)g.classList.add('settled')},1600)}
 }
 function startMon(){
- if(monStarted)return;monStarted=true;
- var c=col();
- if(c){
-  c.doc('zzpresence_v1').onSnapshot(function(d){state.presence=d.exists?d.data():{};renderMon()},function(){});
-  c.doc('zzmonitor_v1').onSnapshot(function(d){state.mon=d.exists?d.data():{};renderMon()},function(){});
- }
- var __t0=Date.now();fetch('https://iyeera-push.iyeerainstitutebackend.workers.dev/health').then(function(r){state.push=r.ok?'online':'error';state.pushMs=Date.now()-__t0;renderMon()}).catch(function(){state.push='offline';renderMon()});
+ if(monStarted)return;
+ var c=col();if(!c)return; /* Firebase not ready yet: retry on next ensureDash tick, never stuck */
+ monStarted=true;
+ c.doc('zzpresence_v1').onSnapshot(function(d){state.presence=d.exists?d.data():{};renderMon()},function(){monStarted=false});
+ c.doc('zzmonitor_v1').onSnapshot(function(d){state.mon=d.exists?d.data():{};renderMon()},function(){monStarted=false});
+ checkHealth();
 }
 function ensureDash(){
  var u=me(),view=document.getElementById('view');
@@ -176,11 +179,18 @@ function ensureDash(){
  view.classList.add('monTheme');if(monSettled)view.classList.add('monSettled');
  if(!document.getElementById('monDash')){
   var sec=document.createElement('section');sec.id='monDash';
-  sec.innerHTML='<div class="monDashHead"><h3>Monitor</h3><p>Live server usage · Developer only</p></div><div class="monGrid" id="monGrid"><div class="monTile wide"><div class="monLab"><span>Loading live data…</span></div></div></div>';
+  sec.innerHTML='<div class="monDashHead"><h3>Monitor</h3><p id="monUpdated">Live server usage · Developer only</p><button type="button" class="monRefresh" id="monRefreshBtn" aria-label="Refresh monitor data">↻ Refresh</button></div><div class="monGrid" id="monGrid"><div class="monTile wide"><div class="monLab"><span>Loading live data…</span></div></div></div>';
   tiles.parentNode.insertBefore(sec,tiles.nextSibling);
-  renderMon();
+  var rb=document.getElementById('monRefreshBtn');if(rb)rb.addEventListener('click',function(){rb.classList.remove('spin');void rb.offsetWidth;rb.classList.add('spin');refreshMon(true)});
+  refreshMon(false);
  }
  startMon();
+ if(!document.hidden){
+  var sig=dbSig();
+  if(sig!==lastSig){lastSig=sig;renderMon()}
+  else if(Date.now()-lastRender>=15000){renderMon();var u2=document.getElementById('monUpdated');if(u2)u2.textContent='Updated '+new Date().toLocaleTimeString()+' · auto 15s';if(Date.now()-lastHealth>60000)checkHealth()}
+ }
 }
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&document.getElementById('monDash'))refreshMon(false)});
 setInterval(ensureDash,700);setTimeout(ensureDash,500);
 })();
