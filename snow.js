@@ -47,10 +47,27 @@ stars=[];for(var j=0;j<7;j++)stars.push({x:Math.random()*W,y:Math.random()*H*.6,
 }
 function newFlake(anyY){var z=Math.pow(Math.random(),1.7);
 return{x:Math.random()*W,y:anyY?Math.random()*H:-12,z:z,s:2+z*5,vy:(22+z*55)*(reduced?.6:1),ph:Math.random()*7,sw:8+z*22,cl:Math.random()<.16};}
-function surf(el,key,max){var r=el.getBoundingClientRect(),rad=parseFloat(getComputedStyle(el).borderTopLeftRadius)||16,inset=rad*.55+5;return{key:key,r:r,rad:rad,inset:inset,x0:r.left+inset,x1:r.right-inset,max:max};}function surfaces(){
-var now=performance.now();if(surfCache&&now-surfAt<250)return surfCache;var out=[],lc=document.querySelector('.lcard'),tb=null;document.querySelectorAll('.tabs').forEach(function(el){var q=el.getBoundingClientRect();if(q.width>80&&q.height>20&&q.top>H*.55&&q.bottom>H-160)tb=el;});
+function surf(el,key,max){var r=el.getBoundingClientRect(),rad=parseFloat(getComputedStyle(el).borderTopLeftRadius)||16,inset=rad*.55+5;return{key:key,el:el,r:r,rad:rad,inset:inset,x0:r.left+inset,x1:r.right-inset,max:max,alpha:1};}
+function tabsSurf(){
+/* Anchor snow to the dock's ACTUAL top edge (premium dock floats
+   10px+safe-area above the bottom). Old code forced top=H-height
+   (flush-bar maths), so the snow line floated below/through the
+   dock and stayed floating mid-screen after the dock hid. Now it
+   follows the real rect during hide/show and fades with the dock. */
+var tb=null;document.querySelectorAll('.tabs').forEach(function(el){var q=el.getBoundingClientRect();if(q.width>80&&q.height>20&&q.top>H*.5)tb=el;});
+if(!tb)return null;
+var r=tb.getBoundingClientRect();
+if(r.top>=H-2||r.bottom<=0)return null;
+var op=parseFloat(getComputedStyle(tb).opacity);
+if(!(op>0.04))return null;
+var ts=surf(tb,'tabs',6);ts.alpha=clamp(op,0,1);return ts;}
+function surfaces(){
+var now=performance.now(),out=[];
+if(surfCache&&now-surfAt<250){out=surfCache.slice();}
+else{var lc=document.querySelector('.lcard');
 if(lc){var r=lc.getBoundingClientRect();if(r.width>80&&r.bottom>0&&r.top<H){out.push(surf(lc,'login',15));var btns=lc.querySelectorAll('button');for(var i=0;i<btns.length;i++)if((btns[i].textContent||'').trim()==='Log in'&&btns[i].getBoundingClientRect().width>80)out.push(surf(btns[i],'loginBtn',9));}}
-if(tb){var ts=surf(tb,'tabs',6);ts.top=H-tb.offsetHeight;ts.r={left:ts.r.left,right:ts.r.right,top:ts.top,bottom:H,width:ts.r.width,height:tb.offsetHeight};out.push(ts)}surfCache=out;surfAt=now;
+surfCache=out;surfAt=now;}
+var ts=tabsSurf();if(ts)out.push(ts);
 return out;}
 function bankFor(s){
 var n=Math.max(2,Math.ceil((s.x1-s.x0)/CELL)),b=banks[s.key];
@@ -64,7 +81,7 @@ if(b.h[i]<cap)b.h[i]=Math.min(cap,b.h[i]+dt*.55);}
 for(var j=1;j<b.h.length;j++){var d=b.h[j]-b.h[j-1];
 if(Math.abs(d)>2.4){var m=(b.h[j]+b.h[j-1])/2;b.h[j]=m+d*.25;b.h[j-1]=m-d*.25;}}}
 function drawBank(s,b){
-var r=s.r,n=b.h.length;if(!b.h.some(function(v){return v>.4;}))return;var pts=[],wdt=s.x1-s.x0;for(var i=0;i<n;i++){var x=s.x0+i*CELL,t=n>1?i/(n-1):0,e=Math.min(1,Math.min(t,1-t)*wdt/64);e=e*e*(3-2*e);var dEnd=s.inset+Math.min(x-s.x0,s.x1-x),base=r.top;if(dEnd<s.rad)base=r.top+s.rad-Math.sqrt(Math.max(0,s.rad*s.rad-(s.rad-dEnd)*(s.rad-dEnd)));pts.push({x:x,base:base,y:base-b.h[i]*e});}bx.save();bx.shadowColor='rgba(95,115,150,.35)';bx.shadowBlur=5;bx.shadowOffsetY=1;var gr=bx.createLinearGradient(0,r.top-s.max-3,0,r.top+3);gr.addColorStop(0,'#ffffff');gr.addColorStop(.65,'#f2f7fc');gr.addColorStop(1,'#d9e4f0');bx.fillStyle=gr;bx.beginPath();bx.moveTo(pts[0].x,pts[0].base+2);bx.lineTo(pts[0].x,pts[0].y);for(var j=1;j<n-1;j++){var mx=(pts[j].x+pts[j+1].x)/2,my=(pts[j].y+pts[j+1].y)/2;bx.quadraticCurveTo(pts[j].x,pts[j].y,mx,my);}bx.lineTo(pts[n-1].x,pts[n-1].y);bx.lineTo(pts[n-1].x,pts[n-1].base+2);for(var k=n-1;k>=0;k--)bx.lineTo(pts[k].x,pts[k].base+2);bx.closePath();bx.fill();bx.restore();bx.save();bx.strokeStyle='rgba(150,170,198,.35)';bx.lineWidth=1;bx.beginPath();bx.moveTo(pts[0].x,pts[0].base+1.5);for(var m=1;m<n;m++)bx.lineTo(pts[m].x,pts[m].base+1.5);bx.stroke();bx.restore();if(false){
+var r=s.r,n=b.h.length;if(!b.h.some(function(v){return v>.4;}))return;bx.globalAlpha=(s.alpha==null?1:s.alpha);var pts=[],wdt=s.x1-s.x0;for(var i=0;i<n;i++){var x=s.x0+i*CELL,t=n>1?i/(n-1):0,e=Math.min(1,Math.min(t,1-t)*wdt/64);e=e*e*(3-2*e);var dEnd=s.inset+Math.min(x-s.x0,s.x1-x),base=r.top;if(dEnd<s.rad)base=r.top+s.rad-Math.sqrt(Math.max(0,s.rad*s.rad-(s.rad-dEnd)*(s.rad-dEnd)));pts.push({x:x,base:base,y:base-b.h[i]*e});}bx.save();bx.shadowColor='rgba(95,115,150,.35)';bx.shadowBlur=5;bx.shadowOffsetY=1;var gr=bx.createLinearGradient(0,r.top-s.max-3,0,r.top+3);gr.addColorStop(0,'#ffffff');gr.addColorStop(.65,'#f2f7fc');gr.addColorStop(1,'#d9e4f0');bx.fillStyle=gr;bx.beginPath();bx.moveTo(pts[0].x,pts[0].base+2);bx.lineTo(pts[0].x,pts[0].y);for(var j=1;j<n-1;j++){var mx=(pts[j].x+pts[j+1].x)/2,my=(pts[j].y+pts[j+1].y)/2;bx.quadraticCurveTo(pts[j].x,pts[j].y,mx,my);}bx.lineTo(pts[n-1].x,pts[n-1].y);bx.lineTo(pts[n-1].x,pts[n-1].base+2);for(var k=n-1;k>=0;k--)bx.lineTo(pts[k].x,pts[k].base+2);bx.closePath();bx.fill();bx.restore();bx.save();bx.strokeStyle='rgba(150,170,198,.35)';bx.lineWidth=1;bx.beginPath();bx.moveTo(pts[0].x,pts[0].base+1.5);for(var m=1;m<n;m++)bx.lineTo(pts[m].x,pts[m].base+1.5);bx.stroke();bx.restore();bx.globalAlpha=1;if(false){
 bx.save();bx.shadowColor='rgba(95,115,150,.38)';bx.shadowBlur=6;bx.shadowOffsetY=1;
 var gr=bx.createLinearGradient(0,r.top-s.max-4,0,r.top+4);
 gr.addColorStop(0,'#ffffff');gr.addColorStop(.7,'#f4f8fd');gr.addColorStop(1,'#dde7f3');
@@ -213,5 +230,5 @@ try{setTimeout(function(){window.__iyeeraInbox=0;var b=document.getElementById('
 
 /* Smooth motion layer + Developer Monitor: load IMMEDIATELY (no delay)
    so the old tile design never flashes before the Monitor theme. */
-try{var __sm=document.createElement('script');__sm.src='smooth.js?v=3';document.body.appendChild(__sm);}catch(e){}
+try{var __sm=document.createElement('script');__sm.src='smooth.js?v=4';document.body.appendChild(__sm);}catch(e){}
 try{var __mon=document.createElement('script');__mon.src='monitor.js?v=5';document.body.appendChild(__mon);}catch(e){}

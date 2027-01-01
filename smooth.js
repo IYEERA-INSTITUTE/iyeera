@@ -22,7 +22,7 @@ css.textContent=
 '#monDash{animation:smFade .5s cubic-bezier(.22,1,.36,1) both}'+
 '@keyframes smFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}'+
 
-/* --- Bottom bar v2: premium dock, no cheap orange block/glow.
+/* --- Bottom bar v3: premium dock, About us orange glow restored (Boss).
        Soft glass, one integrated bar, gentle active pill, buttery
        hide/show (GPU transform+opacity only). --- */
 '@media(max-width:820px){'+
@@ -31,9 +31,9 @@ css.textContent=
 '.tabs button{border-radius:17px!important;min-height:52px;padding:6px 2px!important;color:#8a7a63!important;background:transparent!important;box-shadow:none!important;animation:none!important;transition:transform .32s cubic-bezier(.34,1.4,.64,1),background-color .28s ease,color .28s ease!important}'+
 '.tabs button svg{width:21px;height:21px;transition:transform .35s cubic-bezier(.34,1.4,.64,1)}'+
 '.tabs button[aria-current="page"]{color:#9a4a08!important;background:linear-gradient(145deg,rgba(255,237,213,.95),rgba(255,247,237,.85))!important;box-shadow:inset 0 1px 0 #fff,0 4px 12px rgba(217,119,6,.12)!important;font-weight:700}'+
-'.tabs button.abt,.tabs button.abt[aria-current="page"]{animation:none!important;box-shadow:none!important}'+
-'.tabs button.abt:not([aria-current="page"]){color:#8a7a63!important;background:transparent!important;font-weight:500}'+
-'.tabs button.abt svg{color:#d97706}'+
+'.tabs button.abt,.tabs button.abt[aria-current="page"]{color:#fff!important;background:linear-gradient(145deg,#f7a832,#f29a1f)!important;font-weight:700;animation:abtGlow 1.8s ease-in-out infinite!important}'+
+'@keyframes abtGlow{0%,100%{box-shadow:0 0 6px rgba(242,154,31,.85);transform:scale(1)}50%{box-shadow:0 0 18px 4px rgba(242,154,31,.95);transform:scale(1.06)}}'+
+'.tabs button.abt svg{color:#fff}'+
 '.tabs button:active{transform:scale(.94)}'+
 '.tabs button:active svg{transform:scale(.88)}'+
 '#view{padding-bottom:104px}'+
@@ -81,7 +81,7 @@ css.textContent=
 '.liveRow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px}.liveLeft{font-size:12px;font-weight:700;color:#9a4a08}'+
 '.liveBtn{border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:800;color:#fff;background:linear-gradient(145deg,#fb923c,#ea580c);border-radius:999px;padding:10px 20px;text-decoration:none;box-shadow:0 8px 18px rgba(234,88,12,.28);transition:transform .3s cubic-bezier(.34,1.4,.64,1)}'+
 '.liveBtn:active{transform:scale(.94)}'+
-'@media(prefers-reduced-motion:reduce){#monDash,#modal .modal .stack .btn.line{animation:none}.tabs,.tabs button,.tabs button svg,.seg .segPill{transition:none!important}}';
+'@media(prefers-reduced-motion:reduce){#monDash,#modal .modal .stack .btn.line,.tabs button.abt{animation:none!important}.tabs button.abt{box-shadow:0 0 10px rgba(242,154,31,.8)!important}.tabs,.tabs button,.tabs button svg,.seg .segPill{transition:none!important}}';
 document.head.appendChild(css);
 
 /* Reserve Monitor space + pre-theme the moment Developer dashboard tiles
