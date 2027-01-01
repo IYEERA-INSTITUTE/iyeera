@@ -63,6 +63,24 @@ css.textContent=
 '.seg{position:relative!important}.seg button{position:relative;z-index:1}'+
 '.seg .segPill{position:absolute;top:3px;left:0;height:calc(100% - 6px);border-radius:9px;background:var(--surface,#fff);box-shadow:0 1px 3px rgba(60,40,10,.15);pointer-events:none;will-change:transform,width;transition:transform .42s cubic-bezier(.3,1.25,.4,1),width .42s cubic-bezier(.3,1.25,.4,1)}'+
 '.seg.segPillOn button[aria-pressed="true"]{background:transparent!important;box-shadow:none!important}'+
+
+'/* Dashboard cards: interactive like professional apps */'+
+'.tile.tileGo{cursor:pointer;position:relative;transition:transform .32s cubic-bezier(.34,1.4,.64,1),box-shadow .32s ease!important;-webkit-tap-highlight-color:transparent}'+
+'.tile.tileGo::after{content:"›";position:absolute;top:12px;right:16px;font-size:22px;line-height:1;color:#c7b299;transition:transform .3s cubic-bezier(.34,1.4,.64,1),color .25s ease}'+
+'@media(hover:hover){.tile.tileGo:hover{transform:translateY(-3px)}.tile.tileGo:hover::after{transform:translateX(3px);color:#ea580c}}'+
+'.tile.tileGo:active{transform:scale(.965)}'+
+'.tile.tileGo:focus-visible{outline:2px solid #ea580c;outline-offset:3px}'+
+'.liveCard{margin-top:14px;background:linear-gradient(145deg,#fffaf2,#fff3e2);border:1px solid rgba(255,255,255,.8);border-radius:24px;padding:18px;box-shadow:9px 9px 20px #d8d5d2,-9px -9px 20px #ffffff;animation:smFade .5s cubic-bezier(.22,1,.36,1) both}'+
+'.liveHead{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#9a4a08}'+
+'.liveDot{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.5);animation:livePulse 1.8s infinite}'+
+'.liveDot.next{background:#f59e0b;animation:none;box-shadow:none}'+
+'@keyframes livePulse{70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}'+
+'.liveSub{font-size:24px;font-weight:800;letter-spacing:-.5px;margin:8px 0 2px;color:#1c1917}'+
+'.liveMeta{font-size:13px;color:#78716c;line-height:1.55}'+
+'.liveBar{height:7px;border-radius:99px;background:#fde8cf;overflow:hidden;margin:14px 0 6px}.liveBar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#fb923c,#ea580c);transition:width 1s cubic-bezier(.22,1,.36,1)}'+
+'.liveRow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px}.liveLeft{font-size:12px;font-weight:700;color:#9a4a08}'+
+'.liveBtn{border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:800;color:#fff;background:linear-gradient(145deg,#fb923c,#ea580c);border-radius:999px;padding:10px 20px;text-decoration:none;box-shadow:0 8px 18px rgba(234,88,12,.28);transition:transform .3s cubic-bezier(.34,1.4,.64,1)}'+
+'.liveBtn:active{transform:scale(.94)}'+
 '@media(prefers-reduced-motion:reduce){#monDash,#modal .modal .stack .btn.line{animation:none}.tabs,.tabs button,.tabs button svg,.seg .segPill{transition:none!important}}';
 document.head.appendChild(css);
 
@@ -162,4 +180,74 @@ if(window.MutationObserver){
 var segRz=0;window.addEventListener('resize',function(){
   clearTimeout(segRz);segRz=setTimeout(function(){scanSegs(false)},120);
 },{passive:true});
+/* Dashboard interactive cards + live class detail.
+   Tiles navigate like professional apps (tap, chevron, press feel,
+   keyboard). Live card reads timetable/online from DB read-only:
+   live now with elapsed progress + Join, else next class today. */
+var TILE_MAP=[['students','students'],['teachers','teachers'],['attendance','attendance'],['classes live','classes'],['online classes','classes'],['classes today','classes'],['tests','tests'],['feedback','feedback'],['announcements','notices'],['notices','notices']];
+function navExists(v){return !!document.querySelector('.tabs button[data-v="'+v+'"],.side button[data-v="'+v+'"]')}
+function escH(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function t12f(t){var p=String(t||'').split(':'),h=+p[0]||0,m=p[1]||'00',ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+m+' '+ap}
+function tMin(t){var p=String(t||'').split(':');return(+p[0]||0)*60+(+p[1]||0)}
+function liveCardHtml(){
+  var db;try{db=DB}catch(e){return ''}
+  if(!db||!db.timetable)return '';
+  var now=new Date(),dow=now.getDay(),mins=now.getHours()*60+now.getMinutes();
+  var today=db.timetable.filter(function(x){return x.dow===dow}).sort(function(a,b){return tMin(a.time)-tMin(b.time)});
+  var live=null,next=null;
+  today.forEach(function(x){var a=tMin(x.time);if(mins>=a&&mins<a+60&&!live)live=x;else if(mins<a&&!next)next=x});
+  var x=live||next;
+  if(!x)return '<section class="liveCard" id="liveCard"><div class="liveHead"><span class="liveDot next"></span>Classes</div><div class="liveSub">No more classes today</div><div class="liveMeta">Today\'s timetable is complete.</div><div class="liveRow"><span class="liveLeft"></span><button type="button" class="liveBtn" data-act="go" data-v="classes">View classes</button></div></section>';
+  var teacher='';try{var t=(db.teachers||[]).find(function(y){return y.id===x.tid});teacher=t?t.name:''}catch(e){}
+  var todayStr=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  var on=null;try{on=(db.online||[]).find(function(o){return o.date===todayStr&&o.cls===x.cls&&o.subject===x.subject&&o.link})}catch(e){}
+  var a=tMin(x.time),pct=live?Math.min(100,Math.max(2,Math.round((mins-a)/60*100))):0;
+  var left=live?Math.max(1,60-(mins-a))+' min left':'Starts in '+(a-mins>=60?Math.floor((a-mins)/60)+' hr '+((a-mins)%60)+' min':(a-mins)+' min');
+  var btn=on&&/^https?:\/\//i.test(on.link)?'<a class="liveBtn" href="'+escH(on.link)+'" target="_blank" rel="noopener">Join class</a>':'<button type="button" class="liveBtn" data-act="go" data-v="classes">View classes</button>';
+  return '<section class="liveCard" id="liveCard"><div class="liveHead"><span class="liveDot'+(live?'':' next')+'"></span>'+(live?'Live now':'Next class')+'</div>'
+    +'<div class="liveSub">'+escH(x.subject)+'</div>'
+    +'<div class="liveMeta">'+escH(x.cls)+(teacher?' · '+escH(teacher):'')+'<br>'+t12f(x.time)+' – '+t12f(String(Math.floor((a+60)/60)).padStart(2,'0')+':'+String((a+60)%60).padStart(2,'0'))+(x.mode?' · '+escH(x.mode):'')+'</div>'
+    +(live?'<div class="liveBar"><i style="width:'+pct+'%"></i></div>':'')
+    +'<div class="liveRow"><span class="liveLeft">'+left+'</span>'+btn+'</div></section>';
+}
+var dashSig='';
+function scanDash(){
+  var view=document.getElementById('view');if(!view)return;
+  var onDash=false;try{onDash=typeof UI!=='undefined'&&UI.view==='dashboard'}catch(e){}
+  if(!onDash)return;
+  Array.prototype.forEach.call(view.querySelectorAll('.tiles .tile'),function(tile){
+    if(tile.classList.contains('tileGo'))return;
+    var label=(tile.querySelector('span')||{}).textContent||'';
+    label=label.trim().toLowerCase();
+    for(var i=0;i<TILE_MAP.length;i++){
+      if(label.indexOf(TILE_MAP[i][0])===0&&navExists(TILE_MAP[i][1])){
+        tile.classList.add('tileGo');tile.setAttribute('role','button');tile.setAttribute('tabindex','0');
+        tile.setAttribute('data-act','go');tile.setAttribute('data-v',TILE_MAP[i][1]);
+        tile.setAttribute('aria-label',label+' — open');
+        break;
+      }
+    }
+  });
+  var tiles=view.querySelector('.tiles');if(!tiles)return;
+  var html=liveCardHtml();if(!html)return;
+  var sig=html.replace(/width:\d+%/,'').replace(/\d+ min left/,'');
+  var existing=document.getElementById('liveCard');
+  if(existing&&sig===dashSig)return;
+  dashSig=sig;
+  if(existing){existing.outerHTML=html}
+  else{tiles.insertAdjacentHTML('afterend',html)}
+}
+document.addEventListener('keydown',function(e){
+  var t=e.target;
+  if(t&&t.classList&&t.classList.contains('tileGo')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.click()}
+});
+scanDash();setTimeout(scanDash,400);setInterval(scanDash,30000);
+if(window.MutationObserver){
+  var dashQ=false;
+  new MutationObserver(function(){
+    if(dashQ)return;dashQ=true;
+    requestAnimationFrame(function(){dashQ=false;scanDash()});
+  }).observe(document.getElementById('app')||document.body,{childList:true,subtree:true});
+}
+
 })();
