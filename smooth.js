@@ -36,7 +36,8 @@ css.textContent=
 '.tabs button.abt svg{color:#fff}'+
 '.tabs button:active{transform:scale(.94)}'+
 '.tabs button:active svg{transform:scale(.88)}'+
-'#view{padding-bottom:104px}'+
+/* Scroll-end: shell 120px + view 104px stacked = huge empty gap (Boss screenshot). One clearance only: dock top (76px+safe) + 16px neat gap. */
+'.shell{padding-bottom:0}#view{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}'+
 '}'+
 '@media(min-width:821px){.tabs{transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .35s ease!important;will-change:transform,opacity;transform:translate3d(0,0,0)}body.navhide .tabs{transform:translate3d(0,calc(100% + 28px),0);opacity:0;pointer-events:none}}'+
 
